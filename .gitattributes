@@ -1,0 +1,2 @@
+# Offline asset and preview tools are not part of the Java mod runtime.
+/tools/** linguist-detectable=false
