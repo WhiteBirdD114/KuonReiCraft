@@ -3,7 +3,7 @@ loaderVersion="[4,)"
 license="All Rights Reserved"
 [[mods]]
 modId="kuonreicraft"
-version="0.7.0"
+version="0.7.1"
 displayName="KuonReiCraft"
 description='''一只想和僵尸跳舞的小澪猪。'''
 [[dependencies.kuonreicraft]]

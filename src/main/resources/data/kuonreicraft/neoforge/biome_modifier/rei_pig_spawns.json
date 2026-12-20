@@ -1,10 +1,4 @@
 {
-  "type": "neoforge:add_spawns",
-  "biomes": "#kuonreicraft:rei_pig_habitat",
-  "spawners": {
-    "type": "kuonreicraft:rei_pig",
-    "weight": 2,
-    "minCount": 1,
-    "maxCount": 1
-  }
+  "type": "kuonreicraft:rei_pig_all_biomes",
+  "weight": 4
 }

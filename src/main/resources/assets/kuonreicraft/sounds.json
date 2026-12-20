@@ -39,5 +39,70 @@
         "weight": 1
       }
     ]
+  },
+  "entity.rei_pig.ambient": {
+    "subtitle": "subtitles.kuonreicraft.rei_pig.ambient",
+    "sounds": [
+      {
+        "name": "kuonreicraft:entity/rei_pig/ambient_1"
+      },
+      {
+        "name": "kuonreicraft:entity/rei_pig/ambient_2"
+      },
+      {
+        "name": "kuonreicraft:entity/rei_pig/ambient_3"
+      },
+      {
+        "name": "kuonreicraft:entity/rei_pig/ambient_4"
+      },
+      {
+        "name": "kuonreicraft:entity/rei_pig/ambient_5"
+      },
+      {
+        "name": "kuonreicraft:entity/rei_pig/ambient_6"
+      },
+      {
+        "name": "kuonreicraft:entity/rei_pig/ambient_7"
+      },
+      {
+        "name": "kuonreicraft:entity/rei_pig/ambient_8"
+      },
+      {
+        "name": "kuonreicraft:entity/rei_pig/ambient_9"
+      },
+      {
+        "name": "kuonreicraft:entity/rei_pig/ambient_10"
+      },
+      {
+        "name": "kuonreicraft:entity/rei_pig/ambient_11"
+      },
+      {
+        "name": "kuonreicraft:entity/rei_pig/ambient_12"
+      },
+      {
+        "name": "kuonreicraft:entity/rei_pig/ambient_13"
+      },
+      {
+        "name": "kuonreicraft:entity/rei_pig/ambient_14"
+      },
+      {
+        "name": "kuonreicraft:entity/rei_pig/ambient_15"
+      },
+      {
+        "name": "kuonreicraft:entity/rei_pig/ambient_16"
+      },
+      {
+        "name": "kuonreicraft:entity/rei_pig/ambient_17"
+      },
+      {
+        "name": "kuonreicraft:entity/rei_pig/ambient_18"
+      },
+      {
+        "name": "kuonreicraft:entity/rei_pig/ambient_19"
+      },
+      {
+        "name": "kuonreicraft:entity/rei_pig/ambient_20"
+      }
+    ]
   }
 }

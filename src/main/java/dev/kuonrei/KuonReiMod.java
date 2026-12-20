@@ -7,7 +7,6 @@ import net.minecraft.world.entity.animal.WaterAnimal;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.Block;
@@ -29,6 +28,8 @@ import net.neoforged.neoforge.registries.*;
 public final class KuonReiMod {
     public static final String ID="kuonreicraft";
     static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, ID);
+    static final DeferredHolder<SoundEvent, SoundEvent> PIG_AMBIENT =
+        SOUNDS.register("entity.rei_pig.ambient", SoundEvent::createVariableRangeEvent);
     static final DeferredHolder<SoundEvent, SoundEvent> PIG_HURT =
         SOUNDS.register("entity.rei_pig.hurt", SoundEvent::createVariableRangeEvent);
     static final DeferredHolder<SoundEvent, SoundEvent> PIG_DEATH =
@@ -102,14 +103,14 @@ public final class KuonReiMod {
         aliasLegacyIds(TYPES, "rei_pig", "jellyfish", "awkward_ball");
         aliasLegacyIds(ITEMS, "rei_plush", "rei_pig_spawn_egg", "awkward_ball", "rei_pig_fragment",
             "cooked_rei_pork", "pao_pig_soup", "jellyfish_spawn_egg", "wet_jellyfish", "dried_jellyfish_head");
+        ReiPigSpawns.SERIALIZERS.register(bus);
         SOUNDS.register(bus);
         TABS.register(bus);
         TYPES.register(bus); BLOCKS.register(bus); BLOCK_ENTITIES.register(bus); ITEMS.register(bus);
         bus.addListener((EntityAttributeCreationEvent e)->e.put(PIG.get(),Pig.createAttributes().build()));
         bus.addListener((RegisterSpawnPlacementsEvent e)->e.register(PIG.get(),
             SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-            (type,world,reason,pos,random)->world.getLevel().dimension()==Level.OVERWORLD
-                && Animal.checkAnimalSpawnRules(type,world,reason,pos,random),
+            (type,world,reason,pos,random)->ReiPig.canSpawnAt(world,pos,reason),
             RegisterSpawnPlacementsEvent.Operation.REPLACE));
         bus.addListener((EntityAttributeCreationEvent e)->e.put(JELLY.get(),Jellyfish.createAttributes().build()));
         bus.addListener((RegisterSpawnPlacementsEvent e)->e.register(JELLY.get(),

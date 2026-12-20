@@ -23,5 +23,6 @@
   "subtitles.kuonreicraft.rei_pig.hurt": "澪ブタがダメージを受ける",
   "subtitles.kuonreicraft.rei_pig.death": "澪ブタが死ぬ",
   "block.kuonreicraft.dry_jellyfish_block": "干しクラゲブロック",
-  "block.kuonreicraft.wet_jellyfish_block": "濡れたクラゲブロック"
+  "block.kuonreicraft.wet_jellyfish_block": "濡れたクラゲブロック",
+  "subtitles.kuonreicraft.rei_pig.ambient": "澪ブタがおしゃべりする"
 }

@@ -23,5 +23,6 @@
   "subtitles.kuonreicraft.rei_pig.hurt": "Rei Pig hurts",
   "subtitles.kuonreicraft.rei_pig.death": "Rei Pig dies",
   "block.kuonreicraft.dry_jellyfish_block": "Dry Jellyfish Block",
-  "block.kuonreicraft.wet_jellyfish_block": "Wet Jellyfish Block"
+  "block.kuonreicraft.wet_jellyfish_block": "Wet Jellyfish Block",
+  "subtitles.kuonreicraft.rei_pig.ambient": "Rei Pig chats"
 }
