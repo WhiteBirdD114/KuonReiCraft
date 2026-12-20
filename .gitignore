@@ -3,8 +3,7 @@
 /run*/
 /art/
 /*.sh
-/tools/*
-!/tools/*.py
+/tools/
 *.jar
 *.log
 .env*

@@ -11,7 +11,7 @@ Minecraft Java 1.21.1 / NeoForge 21.1.267 / Java 21。单机放进实例 mods，
 
 ![玩偶预览](docs/rei-plush.png)
 
-`kuonrei:rei_plush`，约一格高，摆放时面向玩家。用 5 块羊毛在工作台摆成十字合成。`python tools/plush.py` 生成原版方块模型和像素贴图；`python tools/plush_view.py` 从同一个 JSON 生成静态预览及 GLB。需要 Pillow、NumPy 和文泉驿正黑字体。这是斜块风格的装饰模型，不是 .ysm 文件。
+`kuonrei:rei_plush`，约一格高，摆放时面向玩家。用 5 块羊毛在工作台摆成十字合成。采用原版方块模型，无需 YSM。
 
 ## 水母与海蜇头 · 0.5.2
 
@@ -19,7 +19,7 @@ Minecraft Java 1.21.1 / NeoForge 21.1.267 / Java 21。单机放进实例 mods，
 
 ![湿水母和海蜇头物品贴图](docs/jellyfish.png)
 
-两张物品图源由用户提供。图标已打包，无需原图即可构建。`python tools/jellyfish.py` 生成水母模型贴图、配方和掉落资源；如需重新处理原图，额外传入湿水母 JPEG 和原始 371×371 包装 PNG 两个路径。包装轮廓、透明薄膜、印刷和内容物分别处理，蒙版针对该原图；重新处理图标还需 NumPy。
+两张物品图源由用户提供。图标已打包，无需原图即可构建。
 
 ## 澪猪玩法
 - `/summon kuonrei:rei_pig ~ ~ ~` 或创造栏刷怪蛋。生存无序合成：鸡蛋、黏液球、绿色染料、胡萝卜、生猪排各一。
@@ -29,7 +29,7 @@ Minecraft Java 1.21.1 / NeoForge 21.1.267 / Java 21。单机放进实例 mods，
 
 - 安装森罗物语 `kaleidoscope_cookery` 时：在热源上放汤锅，加清水，放入澪猪碎片、胡萝卜、马铃薯各 1 份，无需预烤。盖上锅盖炖 300 tick（正常约 15 秒），揭盖后用空碗盛出一碗刨猪汤。不要把碗当食材投入。此时工作台配方禁用。
 - 未安装时：空碗、熟澪猪肉、胡萝卜、马铃薯各一，工作台无序合成。
-- 两种做法均恢复 10 点饥饿值并返还碗。`python tools/stockpot.py` 生成互斥配方与成品汤面贴图，按 1.7.0 数据格式设计。
+- 两种做法均恢复 10 点饥饿值并返还碗。联动配方按森罗物语 1.7.0 数据格式设计。
 
 ### 流汗澪豆（源码预览）
 
@@ -43,12 +43,10 @@ Minecraft Java 1.21.1 / NeoForge 21.1.267 / Java 21。单机放进实例 mods，
 
 ![碎片深浅底与熟澪猪肉图标](docs/fragment.png)
 
-`python tools/fragment.py <原图路径>` 可从原始 845×702 澪猪图重新生成碎片和熟肉图标。
-
 ## 开发
 - 使用 ModDevGradle 工程配置，用 JDK 21、Gradle 8.14.x 执行 `gradle build` 或 `gradle runClient`，首次需联网；这条构建路径未在本机验证。
 - `src/main/java/dev/kuonrei/KuonReiMod.java` 注册内容；`ReiPig.java` 服务端行为；`client/` 仅客户端渲染。后续新增实体独立建类并注册，保留旧命名空间和注册 ID。动画状态字节 71 保留给跳舞。
-- `tools/model.py` 是几何、纹理、现有语言及配方的生成源；改它而不是直接改生成文件。Python 3 + Pillow，根目录先 `mkdir -p build`，再 `python tools/model.py`。新物品可另建资源文件。`python tools/preview.py` 与 `python tools/glb.py` 另需 NumPy，输出到 build。GLB 为静态查看版，游戏内使用原生模型和代码动画。预览不是实机截图。
+- 模型、贴图、配方和语言文件均已包含在 `src/main/` 中。构建和运行模组不需要 Python。展示图为模型预览，并非游戏截图。
 - 梗来源 https://tieba.baidu.com/p/11025679607 、https://tieba.baidu.com/p/11092995620 、https://tieba.baidu.com/p/11098533020 。
 
 ## 0.4.1 更新
@@ -63,4 +61,4 @@ Minecraft Java 1.21.1 / NeoForge 21.1.267 / Java 21。单机放进实例 mods，
 
 命名空间为 kuonrei，实体为 kuonrei:rei_pig。旧版 0.1.0 的 ID 不会自动迁移。替换前请备份存档并移出旧 jar，已有旧版实体和物品的存档请先在副本中测试。
 
-模型为 23 个几何体、7 组骨骼。角色自己的左侧为银色 ∞ 像素发夹，右侧是黑色蝴蝶结。默认只生成静态预览，视频按需手动生成。生成视频另需 FFmpeg 及文泉驿正黑字体，执行 python tools/movie.py。
+模型为 23 个几何体、7 组骨骼。角色自己的左侧为银色 ∞ 像素发夹，右侧是黑色蝴蝶结。
