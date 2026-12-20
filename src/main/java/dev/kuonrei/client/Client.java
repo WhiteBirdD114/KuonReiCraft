@@ -1,0 +1,31 @@
+package dev.kuonrei.client;
+import dev.kuonrei.*;
+import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+
+@EventBusSubscriber(modid=KuonReiMod.ID,value=Dist.CLIENT)
+public final class Client {
+    static final ModelLayerLocation LAYER=new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("kuonrei","rei_pig"),"main");
+    static final ResourceLocation SKIN=ResourceLocation.fromNamespaceAndPath("kuonrei","textures/entity/rei_pig.png");
+    static final ModelLayerLocation JELLY_LAYER=new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("kuonrei","jellyfish"),"main");
+    static final ResourceLocation JELLY_SKIN=ResourceLocation.fromNamespaceAndPath("kuonrei","textures/entity/jellyfish.png");
+    @SubscribeEvent public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event){
+        event.registerLayerDefinition(LAYER,Geometry::layer);
+        event.registerLayerDefinition(JELLY_LAYER,JellyfishModel::layer);
+    }
+    @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers event){
+        event.registerEntityRenderer(KuonReiMod.AWKWARD_PROJECTILE.get(),ThrownItemRenderer::new);
+        event.registerEntityRenderer(KuonReiMod.JELLY.get(),ctx->new MobRenderer<Jellyfish,JellyfishModel>(ctx,new JellyfishModel(ctx.bakeLayer(JELLY_LAYER)),.215f){
+            @Override public ResourceLocation getTextureLocation(Jellyfish jelly){return JELLY_SKIN;}
+        });
+        event.registerEntityRenderer(KuonReiMod.PIG.get(),ctx->new MobRenderer<ReiPig,ReiModel>(ctx,new ReiModel(ctx.bakeLayer(LAYER)),.48f){
+            @Override public ResourceLocation getTextureLocation(ReiPig pig){return SKIN;}
+        });
+    }
+}

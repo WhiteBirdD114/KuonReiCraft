@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=south": { "model": "kuonrei:block/rei_plush" },
+    "facing=west": { "model": "kuonrei:block/rei_plush", "y": 90 },
+    "facing=north": { "model": "kuonrei:block/rei_plush", "y": 180 },
+    "facing=east": { "model": "kuonrei:block/rei_plush", "y": 270 }
+  }
+}

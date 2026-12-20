@@ -1,0 +1,12 @@
+/build/
+/.gradle/
+/run*/
+/art/
+/*.sh
+/tools/*
+!/tools/*.py
+*.jar
+*.log
+.env*
+.idea/
+__pycache__/
