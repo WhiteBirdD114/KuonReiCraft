@@ -1,0 +1,27 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "kaleidoscope_cookery"
+    }
+  ],
+  "type": "kaleidoscope_cookery:stockpot",
+  "ingredients": [
+    {
+      "item": "kuonreicraft:rei_pig_fragment"
+    },
+    {
+      "item": "minecraft:carrot"
+    },
+    {
+      "item": "minecraft:potato"
+    }
+  ],
+  "result": {
+    "id": "kuonreicraft:pao_pig_soup",
+    "count": 1
+  },
+  "time": 300,
+  "finished_texture": "kuonreicraft:stockpot/pao_pig_soup_finished",
+  "finished_bubble_color": 15972708
+}

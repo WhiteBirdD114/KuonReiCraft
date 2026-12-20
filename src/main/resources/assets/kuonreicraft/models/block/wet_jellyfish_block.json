@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "side": "kuonreicraft:block/wet_jellyfish_block",
+    "top": "kuonreicraft:block/wet_jellyfish_block_top",
+    "bottom": "kuonreicraft:block/wet_jellyfish_block_top"
+  }
+}

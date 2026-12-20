@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:smelting",
+  "category": "blocks",
+  "ingredient": {
+    "item": "kuonreicraft:wet_jellyfish_block"
+  },
+  "result": {
+    "id": "kuonreicraft:dry_jellyfish_block",
+    "count": 1
+  },
+  "experience": 0.0,
+  "cookingtime": 200
+}

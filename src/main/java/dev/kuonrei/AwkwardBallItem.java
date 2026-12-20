@@ -11,7 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 public final class AwkwardBallItem extends Item {
-    private static final int COOLDOWN_TICKS = 3 * 20;
+    private static final int COOLDOWN_TICKS = 20;
 
     public AwkwardBallItem(Properties properties) { super(properties); }
 

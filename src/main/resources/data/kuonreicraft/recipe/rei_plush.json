@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " W ",
+    "WFW",
+    " W "
+  ],
+  "key": {
+    "W": {
+      "tag": "minecraft:wool"
+    },
+    "F": {
+      "item": "kuonreicraft:rei_pig_fragment"
+    }
+  },
+  "result": {
+    "id": "kuonreicraft:rei_plush",
+    "count": 1
+  }
+}

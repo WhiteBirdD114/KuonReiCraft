@@ -2,16 +2,16 @@ modLoader="javafml"
 loaderVersion="[4,)"
 license="All Rights Reserved"
 [[mods]]
-modId="kuonrei"
-version="0.6.0"
+modId="kuonreicraft"
+version="0.7.0"
 displayName="KuonReiCraft"
 description='''一只想和僵尸跳舞的小澪猪。'''
-[[dependencies.kuonrei]]
+[[dependencies.kuonreicraft]]
 modId="neoforge"
 type="required"
 versionRange="[21.1.267,21.2)"
 side="BOTH"
-[[dependencies.kuonrei]]
+[[dependencies.kuonreicraft]]
 modId="minecraft"
 type="required"
 versionRange="[1.21.1]"

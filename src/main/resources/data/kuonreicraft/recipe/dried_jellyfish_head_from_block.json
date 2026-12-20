@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "kuonreicraft:dry_jellyfish_block"
+    }
+  ],
+  "result": {
+    "id": "kuonreicraft:dried_jellyfish_head",
+    "count": 9
+  }
+}

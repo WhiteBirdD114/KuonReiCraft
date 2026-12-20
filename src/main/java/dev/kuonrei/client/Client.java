@@ -11,10 +11,10 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
 @EventBusSubscriber(modid=KuonReiMod.ID,value=Dist.CLIENT)
 public final class Client {
-    static final ModelLayerLocation LAYER=new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("kuonrei","rei_pig"),"main");
-    static final ResourceLocation SKIN=ResourceLocation.fromNamespaceAndPath("kuonrei","textures/entity/rei_pig.png");
-    static final ModelLayerLocation JELLY_LAYER=new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("kuonrei","jellyfish"),"main");
-    static final ResourceLocation JELLY_SKIN=ResourceLocation.fromNamespaceAndPath("kuonrei","textures/entity/jellyfish.png");
+    static final ModelLayerLocation LAYER=new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(KuonReiMod.ID,"rei_pig"),"main");
+    static final ResourceLocation SKIN=ResourceLocation.fromNamespaceAndPath(KuonReiMod.ID,"textures/entity/rei_pig.png");
+    static final ModelLayerLocation JELLY_LAYER=new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(KuonReiMod.ID,"jellyfish"),"main");
+    static final ResourceLocation JELLY_SKIN=ResourceLocation.fromNamespaceAndPath(KuonReiMod.ID,"textures/entity/jellyfish.png");
     @SubscribeEvent public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event){
         event.registerLayerDefinition(LAYER,Geometry::layer);
         event.registerLayerDefinition(JELLY_LAYER,JellyfishModel::layer);

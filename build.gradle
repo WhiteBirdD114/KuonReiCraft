@@ -3,7 +3,7 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.140'
 }
 group = 'dev.kuonrei'
-version = '1.21.1-0.6.0'
+version = '1.21.1-0.7.0'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 neoForge {
@@ -12,5 +12,5 @@ neoForge {
         client { client() }
         server { server(); programArgument '--nogui' }
     }
-    mods { kuonrei { sourceSet sourceSets.main } }
+    mods { kuonreicraft { sourceSet sourceSets.main } }
 }

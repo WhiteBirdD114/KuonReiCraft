@@ -1,6 +1,0 @@
-{
-  "type": "minecraft:crafting_shaped",
-  "pattern": [" W ", "WWW", " W "],
-  "key": { "W": { "tag": "minecraft:wool" } },
-  "result": { "id": "kuonrei:rei_plush", "count": 1 }
-}

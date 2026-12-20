@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "kuonreicraft:wet_jellyfish_block"
+    }
+  ],
+  "result": {
+    "id": "kuonreicraft:wet_jellyfish",
+    "count": 9
+  }
+}

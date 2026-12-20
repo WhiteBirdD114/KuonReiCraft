@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "JJJ",
+    "JJJ",
+    "JJJ"
+  ],
+  "key": {
+    "J": {
+      "item": "kuonreicraft:dried_jellyfish_head"
+    }
+  },
+  "result": {
+    "id": "kuonreicraft:dry_jellyfish_block",
+    "count": 1
+  }
+}

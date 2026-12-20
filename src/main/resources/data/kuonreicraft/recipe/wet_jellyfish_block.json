@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "JJJ",
+    "JJJ",
+    "JJJ"
+  ],
+  "key": {
+    "J": {
+      "item": "kuonreicraft:wet_jellyfish"
+    }
+  },
+  "result": {
+    "id": "kuonreicraft:wet_jellyfish_block",
+    "count": 1
+  }
+}

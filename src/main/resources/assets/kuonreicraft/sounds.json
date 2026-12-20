@@ -1,0 +1,43 @@
+{
+  "entity.rei_pig.hurt": {
+    "subtitle": "subtitles.kuonreicraft.rei_pig.hurt",
+    "sounds": [
+      {
+        "name": "kuonreicraft:entity/rei_pig/hurt_1"
+      },
+      {
+        "name": "kuonreicraft:entity/rei_pig/hurt_2"
+      },
+      {
+        "name": "kuonreicraft:entity/rei_pig/hurt_3"
+      },
+      {
+        "name": "kuonreicraft:entity/rei_pig/hurt_4"
+      },
+      {
+        "name": "kuonreicraft:entity/rei_pig/hurt_5"
+      }
+    ]
+  },
+  "entity.rei_pig.death": {
+    "subtitle": "subtitles.kuonreicraft.rei_pig.death",
+    "sounds": [
+      {
+        "name": "kuonreicraft:entity/rei_pig/death_1",
+        "weight": 3
+      },
+      {
+        "name": "kuonreicraft:entity/rei_pig/death_2",
+        "weight": 3
+      },
+      {
+        "name": "kuonreicraft:entity/rei_pig/death_3",
+        "weight": 3
+      },
+      {
+        "name": "kuonreicraft:entity/rei_pig/death_4",
+        "weight": 1
+      }
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "cookingtime": 100,
+  "experience": 0.35,
+  "ingredient": {
+    "item": "kuonreicraft:rei_pig_fragment"
+  },
+  "result": {
+    "id": "kuonreicraft:cooked_rei_pork"
+  }
+}

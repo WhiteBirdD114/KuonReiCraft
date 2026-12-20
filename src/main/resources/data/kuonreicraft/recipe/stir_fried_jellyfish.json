@@ -1,0 +1,29 @@
+{
+  "type": "kaleidoscope_cookery:pot",
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "kaleidoscope_cookery"
+    }
+  ],
+  "carrier": {
+    "item": "minecraft:bowl"
+  },
+  "time": 200,
+  "stir_fry_count": 3,
+  "ingredients": [
+    {
+      "item": "kuonreicraft:dried_jellyfish_head"
+    },
+    {
+      "item": "kaleidoscope_cookery:green_chili"
+    },
+    {
+      "item": "kaleidoscope_cookery:green_chili"
+    }
+  ],
+  "result": {
+    "id": "kuonreicraft:stir_fried_jellyfish",
+    "count": 1
+  }
+}

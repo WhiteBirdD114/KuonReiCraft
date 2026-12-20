@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=south": { "model": "kuonreicraft:block/rei_plush" },
+    "facing=west": { "model": "kuonreicraft:block/rei_plush", "y": 90 },
+    "facing=north": { "model": "kuonreicraft:block/rei_plush", "y": 180 },
+    "facing=east": { "model": "kuonreicraft:block/rei_plush", "y": 270 }
+  }
+}

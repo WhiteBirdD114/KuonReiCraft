@@ -1,0 +1,32 @@
+{
+  "type": "kaleidoscope_cookery:stockpot",
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "kaleidoscope_cookery"
+    }
+  ],
+  "carrier": {
+    "item": "minecraft:bowl"
+  },
+  "soup_base": "minecraft:water",
+  "time": 300,
+  "ingredients": [
+    {
+      "item": "kuonreicraft:wet_jellyfish"
+    },
+    {
+      "item": "minecraft:brown_mushroom"
+    },
+    {
+      "item": "kaleidoscope_cookery:lettuce"
+    },
+    {
+      "item": "minecraft:kelp"
+    }
+  ],
+  "result": {
+    "id": "kuonreicraft:jellyfish_mushroom_soup",
+    "count": 1
+  }
+}
