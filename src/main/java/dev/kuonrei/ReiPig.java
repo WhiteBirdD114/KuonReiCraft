@@ -54,6 +54,16 @@ public final class ReiPig extends Pig {
     private static final TagKey<Item> FOOD = TagKey.create(Registries.ITEM,
         ResourceLocation.fromNamespaceAndPath(KuonReiMod.ID, "rei_pig_food"));
     @Override public boolean isFood(ItemStack stack){return stack.is(FOOD);}
+    @Override protected void usePlayerItem(Player player, InteractionHand hand, ItemStack stack) {
+        boolean burger = stack.is(KuonReiMod.BURGER.get());
+        super.usePlayerItem(player, hand, stack);
+        if (burger && level() instanceof ServerLevel world && world.getGameTime() >= nextBurgerQuote) {
+            nextBurgerQuote = world.getGameTime() + 100;
+            quietUntil = Math.max(quietUntil, nextBurgerQuote);
+            BurgerItem.playQuote(this);
+        }
+    }
+    private long nextBurgerQuote;
     @Override protected void registerGoals(){
         super.registerGoals();
         // Pig hardcodes its temptation items independently of isFood().

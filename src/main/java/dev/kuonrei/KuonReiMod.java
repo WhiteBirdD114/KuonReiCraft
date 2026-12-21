@@ -20,6 +20,7 @@ import net.minecraft.world.item.*;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.*;
@@ -28,6 +29,10 @@ import net.neoforged.neoforge.registries.*;
 public final class KuonReiMod {
     public static final String ID="kuonreicraft";
     static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, ID);
+    public static final DeferredHolder<SoundEvent, SoundEvent> BURGER_END =
+        SOUNDS.register("item.burger.end", SoundEvent::createVariableRangeEvent);
+    public static final DeferredHolder<SoundEvent, SoundEvent> BURGER_VOICE =
+        SOUNDS.register("item.burger.voice", SoundEvent::createVariableRangeEvent);
     static final DeferredHolder<SoundEvent, SoundEvent> PIG_AMBIENT =
         SOUNDS.register("entity.rei_pig.ambient", SoundEvent::createVariableRangeEvent);
     static final DeferredHolder<SoundEvent, SoundEvent> PIG_HURT =
@@ -61,6 +66,9 @@ public final class KuonReiMod {
             .sized(.25f,.25f).clientTrackingRange(4).updateInterval(10).build(ID+":awkward_ball"));
     static final DeferredItem<AwkwardBallItem> AWKWARD_BALL=ITEMS.register("awkward_ball",()->
         new AwkwardBallItem(new Item.Properties().stacksTo(16)));
+    public static final DeferredItem<BurgerItem> BURGER = ITEMS.register("burger", () ->
+        new BurgerItem(new Item.Properties().stacksTo(16).food(new FoodProperties.Builder()
+            .nutrition(10).saturationModifier(.75f).build())));
     static final DeferredItem<Item> FRAGMENT=ITEMS.registerSimpleItem("rei_pig_fragment");
     static final DeferredItem<Item> COOKED_REI=ITEMS.registerSimpleItem("cooked_rei_pork",new Item.Properties()
         .food(new FoodProperties.Builder().nutrition(8).saturationModifier(.8f).build()));
@@ -104,6 +112,8 @@ public final class KuonReiMod {
         aliasLegacyIds(ITEMS, "rei_plush", "rei_pig_spawn_egg", "awkward_ball", "rei_pig_fragment",
             "cooked_rei_pork", "pao_pig_soup", "jellyfish_spawn_egg", "wet_jellyfish", "dried_jellyfish_head");
         ReiPigSpawns.SERIALIZERS.register(bus);
+        NeoForge.EVENT_BUS.addListener(ReiPigSupplement::afterLevelTick);
+        NeoForge.EVENT_BUS.addListener(BurgerItem::trackHands);
         SOUNDS.register(bus);
         TABS.register(bus);
         TYPES.register(bus); BLOCKS.register(bus); BLOCK_ENTITIES.register(bus); ITEMS.register(bus);
@@ -131,7 +141,7 @@ public final class KuonReiMod {
             if(e.getTabKey().location().toString().equals("minecraft:food_and_drinks"))e.accept(DRIED.get());
             if(e.getTabKey().location().toString().equals("minecraft:spawn_eggs"))e.accept(EGG.get());
             if(e.getTabKey().location().toString().equals("minecraft:food_and_drinks")) {
-                e.accept(SOUP.get()); e.accept(SALAD.get()); e.accept(MUSHROOM_SOUP.get()); e.accept(STIR_FRY.get());
+                e.accept(BURGER.get()); e.accept(SOUP.get()); e.accept(SALAD.get()); e.accept(MUSHROOM_SOUP.get()); e.accept(STIR_FRY.get());
             }
         });
     }

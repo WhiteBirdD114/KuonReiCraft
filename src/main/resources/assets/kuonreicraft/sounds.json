@@ -104,5 +104,28 @@
         "name": "kuonreicraft:entity/rei_pig/ambient_20"
       }
     ]
+  },
+  "live.greeting": {
+    "sounds": [
+      {
+        "name": "kuonreicraft:entity/rei_pig/ambient_2"
+      }
+    ]
+  },
+  "item.burger.voice": {
+    "subtitle": "subtitles.kuonreicraft.burger",
+    "sounds": [
+      {
+        "name": "kuonreicraft:item/burger"
+      }
+    ]
+  },
+  "item.burger.end": {
+    "subtitle": "subtitles.kuonreicraft.burger_end",
+    "sounds": [
+      {
+        "name": "kuonreicraft:item/burger_end"
+      }
+    ]
   }
 }

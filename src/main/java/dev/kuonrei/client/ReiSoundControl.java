@@ -40,10 +40,14 @@ import org.slf4j.Logger;
 public final class ReiSoundControl {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final String LABEL = "options.kuonreicraft.sao_volume";
+    private static final ResourceLocation ENDING = ResourceLocation.fromNamespaceAndPath(KuonReiMod.ID, "item.burger.end");
+    private static final ResourceLocation BURGER = ResourceLocation.fromNamespaceAndPath(KuonReiMod.ID, "item.burger.voice");
     private static final ResourceLocation HURT = ResourceLocation.fromNamespaceAndPath(KuonReiMod.ID, "entity.rei_pig.hurt");
     private static final ResourceLocation DEATH = ResourceLocation.fromNamespaceAndPath(KuonReiMod.ID, "entity.rei_pig.death");
 
     private ReiSoundControl() {}
+
+    static float burgerGain() { return Settings.percent / 100f; }
 
     @SubscribeEvent
     public static void addSlider(ScreenEvent.Init.Post event) {
@@ -69,8 +73,18 @@ public final class ReiSoundControl {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void playSound(PlaySoundEvent event) {
         SoundInstance sound = event.getSound();
-        if (sound == null || !(HURT.equals(sound.getLocation()) || DEATH.equals(sound.getLocation()))) return;
-
+        // Moving chorus instances apply the slider live and must retain their identity.
+        if (sound instanceof BurgerChorus.Voice) return;
+        if (sound == null) return;
+        ResourceLocation id = sound.getLocation();
+        if (!HURT.equals(id) && !DEATH.equals(id) && !BURGER.equals(id) && !ENDING.equals(id)) return;
+        if (ENDING.equals(id)) {
+            var mc = Minecraft.getInstance();
+            if (mc.player != null && mc.player.distanceToSqr(sound.getX(),sound.getY(),sound.getZ()) <= 16*16) {
+                BurgerChorus.pauseForEnding();
+                mc.getSoundManager().stop(BURGER, null);
+            }
+        }
         int percent = Settings.percent;
         if (percent == 0) {
             event.setSound(null);
@@ -119,6 +133,8 @@ public final class ReiSoundControl {
                     SoundManager manager = Minecraft.getInstance().getSoundManager();
                     manager.stop(HURT, null);
                     manager.stop(DEATH, null);
+                    manager.stop(BURGER, null);
+                    manager.stop(ENDING, null);
                 }
             });
     }
