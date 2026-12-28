@@ -1,0 +1,36 @@
+{
+  "parent": "kuonreicraft:rei/sweating",
+  "display": {
+    "icon": {
+      "id": "kuonreicraft:rei_stockings"
+    },
+    "frame": "task",
+    "title": {
+      "translate": "advancements.kuonreicraft.stockings.title"
+    },
+    "description": {
+      "translate": "advancements.kuonreicraft.stockings.description"
+    },
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "trigger": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "kuonreicraft:rei_stockings"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "trigger"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

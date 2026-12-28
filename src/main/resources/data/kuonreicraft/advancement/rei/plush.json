@@ -1,0 +1,37 @@
+{
+  "display": {
+    "icon": {
+      "id": "kuonreicraft:rei_plush",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.kuonreicraft.plush.title"
+    },
+    "description": {
+      "translate": "advancements.kuonreicraft.plush.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "trigger": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "kuonreicraft:rei_plush"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "trigger"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "kuonreicraft:rei/root"
+}

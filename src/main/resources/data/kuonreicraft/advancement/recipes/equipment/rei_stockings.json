@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_bean": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "kuonreicraft:concentrated_bean"
+          }
+        ]
+      }
+    },
+    "has_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "kuonreicraft:rei_stockings"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_bean",
+      "has_recipe"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "kuonreicraft:rei_stockings"
+    ]
+  }
+}

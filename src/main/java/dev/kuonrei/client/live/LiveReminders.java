@@ -1,6 +1,8 @@
 package dev.kuonrei.client.live;
 
 import dev.kuonrei.KuonReiMod;
+import dev.kuonrei.ReiProgress;
+import net.neoforged.neoforge.network.PacketDistributor;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -41,7 +43,12 @@ public final class LiveReminders {
     private static final String COMMAND = "kuonreicraft_live";
     private static final SystemToast.SystemToastId TOAST = new SystemToast.SystemToastId(8000L);
     private static LiveSettings prefs;
+    static boolean sayoriLive() {
+        return connected && wasLive && prefs!=null && prefs.enabled && prefs.checkRoom
+            && prefs.room==LiveSettings.DEFAULT_ROOM && "online".equals(roomStatus);
+    }
     private static List<LiveFeed.Slot> slots = List.of();
+    private static boolean claimAvailable;
     private static boolean connected, firstCheck, wasLive, openSettings;
     private static long readyAt, nextRoom, nextWiki, nextTick, revision, lastRefresh, pendingMute;
     private static CompletableFuture<?> roomJob, wikiJob;
@@ -63,7 +70,10 @@ public final class LiveReminders {
         event.getDispatcher().register(Commands.literal(COMMAND).executes(context -> {
             openSettings=true;
             return 1;
-        }).then(Commands.literal("skip").then(Commands.argument("start", LongArgumentType.longArg(1))
+        }).then(Commands.literal("badge").executes(context->{
+            if(claimAvailable){claimAvailable=false;claimBadge();}
+            return 1;
+        })).then(Commands.literal("skip").then(Commands.argument("start", LongArgumentType.longArg(1))
             .executes(context -> {
                 long requested=LongArgumentType.getLong(context,"start");
                 if(requested!=0 && requested==pendingMute){
@@ -82,12 +92,14 @@ public final class LiveReminders {
         readyAt=0;
     }
     @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event){
+        claimAvailable=false;
         connected=false;
         openSettings=false;
         reset();
     }
     private static void reset(){
         revision++;
+        claimAvailable=false;
         if(roomJob!=null)roomJob.cancel(true);
         if(wikiJob!=null)wikiJob.cancel(true);
         roomJob=wikiJob=null;
@@ -196,8 +208,22 @@ public final class LiveReminders {
                 MutableComponent body=result.title().isBlank()?streamText("defaultTitle"):Component.literal(result.title());
                 if(s.playful && s.room==LiveSettings.DEFAULT_ROOM)body.append(" · ").append(tr("joke."+java.util.concurrent.ThreadLocalRandom.current().nextInt(4)));
                 notifyPlayer(title,body,true);
+                Minecraft client=Minecraft.getInstance();
+                if(client.getConnection()!=null && client.getConnection().hasChannel(ReiProgress.LiveBadge.TYPE)){
+                    if(client.isSingleplayer())claimBadge();
+                    else {
+                        claimAvailable=true;
+                        if(s.display!=1)chat(tr("claim").withStyle(style->style.withColor(ChatFormatting.AQUA).withUnderlined(true)
+                            .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND,"/"+COMMAND+" badge"))));
+                    }
+                }
             },Minecraft.getInstance());
         }
+    }
+    private static void claimBadge(){
+        var connection=Minecraft.getInstance().getConnection();
+        if(connection!=null && connection.hasChannel(ReiProgress.LiveBadge.TYPE))
+            PacketDistributor.sendToServer(new ReiProgress.LiveBadge());
     }
     private static MutableComponent streamText(String key,Object... args){
         return tr((settings().room==LiveSettings.DEFAULT_ROOM?"":"room.")+key,args);

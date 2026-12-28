@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "AGA",
+    "MJM",
+    "AGA"
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "M": {
+      "item": "kuonreicraft:moderator_manuscript"
+    },
+    "J": {
+      "item": "kuonreicraft:junior_moderator_badge"
+    }
+  },
+  "result": {
+    "id": "kuonreicraft:moderator_badge",
+    "count": 1
+  }
+}

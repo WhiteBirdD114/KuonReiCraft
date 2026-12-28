@@ -1,5 +1,20 @@
 package dev.kuonrei;
 
+import java.util.EnumSet;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.util.DefaultRandomPos;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.fml.ModList;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
@@ -55,30 +70,218 @@ public final class ReiPig extends Pig {
         ResourceLocation.fromNamespaceAndPath(KuonReiMod.ID, "rei_pig_food"));
     @Override public boolean isFood(ItemStack stack){return stack.is(FOOD);}
     @Override protected void usePlayerItem(Player player, InteractionHand hand, ItemStack stack) {
-        boolean burger = stack.is(KuonReiMod.BURGER.get());
         super.usePlayerItem(player, hand, stack);
-        if (burger && level() instanceof ServerLevel world && world.getGameTime() >= nextBurgerQuote) {
-            nextBurgerQuote = world.getGameTime() + 100;
-            quietUntil = Math.max(quietUntil, nextBurgerQuote);
-            BurgerItem.playQuote(this);
+        if(level() instanceof ServerLevel server)happy(server);
+    }
+    // A pig shared by several players speaks once and finishes when the last holder leaves.
+    private final java.util.Set<java.util.UUID> chorusHolders = new java.util.HashSet<>();
+    private static final byte ASK=72, END=73, STOP=74;
+    private byte burgerCue;
+    void joinChorus(java.util.UUID holder){
+        if(chorusHolders.add(holder) && chorusHolders.size()==1){
+            quietUntil=Math.max(quietUntil,level().getGameTime()+100);
+            level().broadcastEntityEvent(this,ASK);
         }
     }
-    private long nextBurgerQuote;
+    void leaveChorus(java.util.UUID holder, boolean ending){
+        if(!chorusHolders.remove(holder) || !chorusHolders.isEmpty() || isRemoved() || !isAlive())return;
+        if(ending)quietUntil=Math.max(quietUntil,level().getGameTime()+60);
+        level().broadcastEntityEvent(this,ending?END:STOP);
+    }
+    public int takeBurgerCue(){
+        int cue=burgerCue;burgerCue=0;
+        return cue==ASK?1:cue==END?2:cue==STOP?3:0;
+    }
+    public enum Mood { NORMAL, HAPPY, SWEATING, HURT, HUNGRY, ANGRY, SLEEPING, COLD, DANCING, SCARED, SURPRISED }
+    private static final Mood[] MOODS = Mood.values();
+    private static final EntityDataAccessor<Byte> EXPRESSION = SynchedEntityData.defineId(ReiPig.class,EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Byte> EXTRAS = SynchedEntityData.defineId(ReiPig.class,EntityDataSerializers.BYTE);
+    private static final ZoneId CHINA=ZoneId.of("Asia/Shanghai");
+    private static final ResourceLocation POT=ResourceLocation.fromNamespaceAndPath("kaleidoscope_cookery","stockpot");
+    private static final ResourceLocation BELT=ResourceLocation.fromNamespaceAndPath("create","belt");
+    private static final boolean COOKERY=ModList.get().isLoaded("kaleidoscope_cookery");
+    private static final boolean CREATE=ModList.get().isLoaded("create");
+    private static long checkedMinute=Long.MIN_VALUE;
+    private static boolean holiday;
+    private int happyUntil, hurtUntil, surprisedUntil, angerUntil, nextShot, nextReaction, nextColdLine;
+    private boolean hungry, armed, chilly, baited;
+    private Vec3 danger, pot;
+    private ServerPlayer culprit;
+
+    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(EXPRESSION,(byte)0);
+        builder.define(EXTRAS,(byte)0);
+    }
+    public Mood mood(){return MOODS[entityData.get(EXPRESSION)];}
+    public boolean onBelt(){return (entityData.get(EXTRAS)&1)!=0;}
+    public boolean birthday(){return (entityData.get(EXTRAS)&2)!=0;}
+    private static boolean isBirthday(){
+        long minute=System.currentTimeMillis()/60000;
+        if(minute!=checkedMinute){
+            checkedMinute=minute;
+            LocalDate date=LocalDate.now(CHINA);
+            holiday=date.getMonthValue()==12 && date.getDayOfMonth()==18;
+        }
+        return holiday;
+    }
+    private void happy(ServerLevel world){
+        happyUntil=tickCount+45;
+        world.sendParticles(ParticleTypes.HEART,getX(),getY()+getBbHeight()+.15,getZ(),3,.23,.09,.23,0);
+        updateExpression();
+    }
+    private void react(SoundEvent line){
+        if(isSilent() || tickCount<nextReaction || !(level() instanceof ServerLevel world))return;
+        for(ReiPig other:world.getEntitiesOfClass(ReiPig.class,getBoundingBox().inflate(12))){
+            other.nextReaction=other.tickCount+120;
+            other.quietUntil=Math.max(other.quietUntil,world.getGameTime()+100);
+        }
+        playSound(line,.72f,1f);
+    }
+    void witnessedKill(ServerPlayer killer){
+        culprit=killer; angerUntil=tickCount+120; nextShot=tickCount+15+random.nextInt(12);
+        updateExpression();
+    }
+    void surprised(){surprisedUntil=tickCount+60;updateExpression();}
+    void awkwardDeath(){react(KuonReiMod.EMBARRASSED.get());}
+    private boolean retaliating(){
+        return culprit!=null && tickCount<angerUntil && culprit.level()==level() && culprit.isAlive()
+            && !culprit.isCreative() && !culprit.isSpectator() && !isAlliedTo(culprit)
+            && distanceToSqr(culprit)<20*20 && level().getDifficulty()!=Difficulty.PEACEFUL;
+    }
+    private boolean resting(){
+        return level().dimension()==Level.OVERWORLD && level().isNight() && onGround() && !onBelt()
+            && !isPassenger() && !isVehicle() && !isLeashed() && !isInWaterOrBubble() && !isInLava() && !isOnFire()
+            && !isInLove() && !baited && !armed && tickCount>=happyUntil && tickCount>=hurtUntil
+            && !dancing() && tickCount>=surprisedUntil && !retaliating() && danger==null;
+    }
+    private void updateExpression(){
+        Mood previous=mood();
+        Mood current;
+        if(tickCount<hurtUntil)current=Mood.HURT;
+        else if(danger!=null)current=Mood.SCARED;
+        else if(retaliating())current=Mood.ANGRY;
+        else if(tickCount<surprisedUntil)current=Mood.SURPRISED;
+        else if(tickCount<happyUntil)current=Mood.HAPPY;
+        else if(dancing())current=Mood.DANCING;
+        else if(hungry)current=Mood.HUNGRY;
+        else if(armed)current=Mood.SWEATING;
+        else if(resting())current=Mood.SLEEPING;
+        else if(chilly)current=Mood.COLD;
+        else current=Mood.NORMAL;
+        if(current==previous)return;
+        entityData.set(EXPRESSION,(byte)current.ordinal());
+        if(current==Mood.COLD && !isNoAi() && tickCount>=nextColdLine){
+            nextColdLine=tickCount+1200;
+            react(KuonReiMod.COLD.get());
+        }
+        if(current==Mood.SCARED)react(KuonReiMod.SCARED.get());
+    }
+    private boolean onConveyor(ServerLevel world){
+        if(!CREATE)return false;
+        BlockPos pos=blockPosition();
+        return BuiltInRegistries.BLOCK.getKey(world.getBlockState(pos).getBlock()).equals(BELT)
+            || BuiltInRegistries.BLOCK.getKey(world.getBlockState(pos.below()).getBlock()).equals(BELT);
+    }
+    // Only inspect block entities in the loaded chunks intersecting the five-block radius.
+    private Vec3 closestPot(ServerLevel world){
+        int x=getBlockX(),z=getBlockZ();double best=25;Vec3 found=null;
+        for(int cx=(x-5)>>4;cx<=((x+5)>>4);cx++)for(int cz=(z-5)>>4;cz<=((z+5)>>4);cz++){
+            var chunk=world.getChunkSource().getChunkNow(cx,cz);
+            if(chunk==null)continue;
+            for(var be:chunk.getBlockEntities().values()){
+                BlockPos pos=be.getBlockPos();
+                double distance=pos.distToCenterSqr(position());
+                if(distance<best && BuiltInRegistries.BLOCK.getKey(be.getBlockState().getBlock()).equals(POT)){
+                    best=distance;found=Vec3.atCenterOf(pos);
+                }
+            }
+        }
+        return found;
+    }
+    private void sense(ServerLevel world){
+        hungry=armed=baited=false;
+        Vec3 soup=null;
+        for(ServerPlayer p:world.players()){
+            if(!p.isAlive() || p.isSpectator() || distanceToSqr(p)>100)continue;
+            if(p.isHolding(KuonReiMod.SOUP.get()))soup=p.position();
+            if(p.isHolding(BurgerItem::isBurger))hungry=true;
+            if(p.isHolding(this::isFood))baited=true;
+            if(distanceToSqr(p)<36 && p.isHolding(s->s.is(ItemTags.SWORDS)||s.is(ItemTags.AXES)
+                || s.is(Items.BOW)||s.is(Items.CROSSBOW)||s.is(Items.TRIDENT)||s.is(Items.MACE)
+                || s.is(BeanContent.BEAN_LAUNCHER.get())))armed=true;
+        }
+        if(COOKERY && (tickCount+getId())%40==0)pot=closestPot(world);
+        if(pot!=null && (distanceToSqr(pot)>25 || !world.hasChunkAt(BlockPos.containing(pot))
+            || !BuiltInRegistries.BLOCK.getKey(world.getBlockState(BlockPos.containing(pot)).getBlock()).equals(POT)))pot=null;
+        danger=soup!=null?soup:pot;
+        chilly=world.getBiome(blockPosition()).value().coldEnoughToSnow(blockPosition());
+        updateExpression();
+        if((tickCount+getId())%20==0 && (mood()==Mood.HUNGRY || mood()==Mood.SWEATING)){
+            world.sendParticles(mood()==Mood.HUNGRY?ParticleTypes.FALLING_WATER:ParticleTypes.SPLASH,
+                getX(),getY()+getBbHeight()*.8,getZ(),2,.22,.10,.22,.01);
+        }
+    }
+    @Override public boolean hurt(DamageSource source,float amount){
+        boolean tookDamage=super.hurt(source,amount);
+        if(tookDamage && level() instanceof ServerLevel && isAlive()){
+            hurtUntil=tickCount+38;updateExpression();
+        }
+        return tookDamage;
+    }
+    private final class ReactGoal extends Goal {
+        private int repath;
+        ReactGoal(){setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        @Override public boolean canUse(){return danger!=null || retaliating() || resting();}
+        @Override public boolean canContinueToUse(){return canUse();}
+        @Override public boolean requiresUpdateEveryTick(){return true;}
+        @Override public void start(){repath=0;getNavigation().stop();}
+        @Override public void stop(){getNavigation().stop();}
+        @Override public void tick(){
+            if(danger!=null){
+                if(tickCount>=repath){
+                    repath=tickCount+16;
+                    Vec3 away=DefaultRandomPos.getPosAway(ReiPig.this,10,4,danger);
+                    if(away!=null)getNavigation().moveTo(away.x,away.y,away.z,1.32);
+                }
+                return;
+            }
+            if(!retaliating()){getNavigation().stop();return;}
+            getLookControl().setLookAt(culprit,30,30);
+            double distance=distanceToSqr(culprit);
+            if(distance>25 && tickCount>=repath){repath=tickCount+12;getNavigation().moveTo(culprit,1.12);}
+            if(distance<=25)getNavigation().stop();
+            if(tickCount<nextShot || distance>144 || !hasLineOfSight(culprit))return;
+            nextShot=tickCount+50;
+            var bean=new AwkwardBall(level(),ReiPig.this);
+            bean.setPos(getX(),getEyeY(),getZ());
+            bean.shoot(culprit.getX()-getX(),culprit.getY(.55)-getEyeY()+Math.sqrt(distance)*.12,
+                culprit.getZ()-getZ(),1.3f,4f);
+            if(level().addFreshEntity(bean))playSound(SoundEvents.SNOWBALL_THROW,.38f,1f);
+        }
+    }
     @Override protected void registerGoals(){
         super.registerGoals();
         // Pig hardcodes its temptation items independently of isFood().
         goalSelector.removeAllGoals(TemptGoal.class::isInstance);
+        goalSelector.addGoal(2,new ReactGoal());
         goalSelector.addGoal(4,new TemptGoal(this,1.2D,this::isFood,false));
     }
     private int danceTicks,petCooldown;
     private static final byte DANCE=71;
     public ReiPig(EntityType<? extends ReiPig> type,Level level){super(type,level);}
     private long quietUntil;
+    private YakumoSayori partyGuest;
+    private int partyUntil;
+    void faceGuest(YakumoSayori guest) {
+        partyGuest=guest;
+        partyUntil=tickCount+50;
+    }
     @Override public int getAmbientSoundInterval(){return 20 * 25;}
     @Override protected SoundEvent getAmbientSound(){return KuonReiMod.PIG_AMBIENT.get();}
 
     @Override public void playAmbientSound(){
-        if (!(level() instanceof ServerLevel world) || isSilent() || hurtTime > 0 || dancing()) return;
+        if (!(level() instanceof ServerLevel world) || isSilent() || hurtTime > 0 || dancing() || mood()==Mood.SLEEPING || hungry || danger!=null || retaliating()) return;
         long now = world.getGameTime();
         if (now < quietUntil || !world.hasNearbyAlivePlayer(getX(), getY(), getZ(), 16)) return;
         // Keep the original voice pitch and the vanilla friendly-creature category.
@@ -94,7 +297,9 @@ public final class ReiPig extends Pig {
     @Override public ReiPig getBreedOffspring(ServerLevel level,AgeableMob mate){return KuonReiMod.PIG.get().create(level);}
     public boolean dancing(){return danceTicks>0;}
     @Override public void handleEntityEvent(byte event){
-        if(event==DANCE)danceTicks=60; else super.handleEntityEvent(event);
+        if(event==DANCE)danceTicks=60;
+        else if(event==ASK || event==END || event==STOP)burgerCue=event;
+        else super.handleEntityEvent(event);
     }
     private void dance(ServerLevel world){
         danceTicks=60;
@@ -105,14 +310,36 @@ public final class ReiPig extends Pig {
         super.tick();
         if(petCooldown>0)petCooldown--;
         if(danceTicks>0)danceTicks--;
-        if(level() instanceof ServerLevel world && (tickCount+getId())%60==0 && !dancing() && !isNoAi()
-            && !world.getEntitiesOfClass(Zombie.class,getBoundingBox().inflate(6),z->z.isAlive() && distanceToSqr(z)<=36 && hasLineOfSight(z)).isEmpty()) dance(world);
+        if(!(level() instanceof ServerLevel world) || !isAlive())return;
+        int cycle=tickCount+getId();
+        if(tickCount==1 || cycle%(CREATE?5:200)==0){
+            byte bits=(byte)((onConveyor(world)?1:0)|(isBirthday()?2:0));
+            if(bits!=entityData.get(EXTRAS))entityData.set(EXTRAS,bits);
+        }
+        if(culprit!=null && !retaliating())culprit=null;
+        if(partyGuest!=null){
+            if(tickCount>=partyUntil || !partyGuest.isAlive() || partyGuest.level()!=world)partyGuest=null;
+            else if(!isNoAi() && !retaliating() && danger==null)lookAt(partyGuest,45,35);
+        }
+        if(isNoAi())return;
+        if(cycle%10==0){
+            if(!world.hasNearbyAlivePlayer(getX(),getY(),getZ(),32)){
+                danger=pot=null;hungry=armed=baited=chilly=false;updateExpression();return;
+            }
+            sense(world);
+            if(cycle%60==0 && !dancing() && danger==null && !retaliating()
+                && !world.getEntitiesOfClass(Zombie.class,getBoundingBox().inflate(6),z->z.isAlive() && distanceToSqr(z)<=36 && hasLineOfSight(z)).isEmpty()){
+                dance(world);updateExpression();
+                for(ServerPlayer p:world.players())if(distanceToSqr(p)<=16*16 && p.hasLineOfSight(this))ReiProgress.award(p,"dance");
+            }
+        }
     }
     @Override public InteractionResult mobInteract(Player player,InteractionHand hand){
         if(KuonReiMod.reserveCarryGesture(player)) return InteractionResult.PASS;
         if(hand==InteractionHand.MAIN_HAND && player.getItemInHand(hand).isEmpty() && player.getOffhandItem().isEmpty()){
             if(level() instanceof ServerLevel world && petCooldown==0){
-                petCooldown=60; dance(world);
+                petCooldown=60; dance(world); happy(world);
+                if(player instanceof ServerPlayer sp)ReiProgress.award(sp,"pet");
                 player.displayClientMessage(Component.translatable("message.kuonreicraft.pet."+random.nextInt(4)),true);
             }
             return InteractionResult.sidedSuccess(level().isClientSide);

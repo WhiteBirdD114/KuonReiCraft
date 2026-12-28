@@ -17,6 +17,7 @@ public final class Client {
     static final ResourceLocation JELLY_SKIN=ResourceLocation.fromNamespaceAndPath(KuonReiMod.ID,"textures/entity/jellyfish.png");
     @SubscribeEvent public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event){
         event.registerLayerDefinition(LAYER,Geometry::layer);
+        event.registerLayerDefinition(ReiPigAccessories.LAYER,ReiPigAccessories::layer);
         event.registerLayerDefinition(JELLY_LAYER,JellyfishModel::layer);
     }
     @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers event){
@@ -24,8 +25,7 @@ public final class Client {
         event.registerEntityRenderer(KuonReiMod.JELLY.get(),ctx->new MobRenderer<Jellyfish,JellyfishModel>(ctx,new JellyfishModel(ctx.bakeLayer(JELLY_LAYER)),.215f){
             @Override public ResourceLocation getTextureLocation(Jellyfish jelly){return JELLY_SKIN;}
         });
-        event.registerEntityRenderer(KuonReiMod.PIG.get(),ctx->new MobRenderer<ReiPig,ReiModel>(ctx,new ReiModel(ctx.bakeLayer(LAYER)),.48f){
-            @Override public ResourceLocation getTextureLocation(ReiPig pig){return SKIN;}
-        });
+        event.registerEntityRenderer(KuonReiMod.PIG.get(),ReiPigRenderer::new);
+        event.registerEntityRenderer(SayoriContent.SAYORI.get(),SayoriRenderer::new);
     }
 }

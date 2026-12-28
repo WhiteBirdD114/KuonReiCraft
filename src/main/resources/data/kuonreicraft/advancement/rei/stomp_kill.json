@@ -1,0 +1,29 @@
+{
+  "parent": "kuonreicraft:rei/root",
+  "display": {
+    "icon": {
+      "id": "kuonreicraft:bean_launcher"
+    },
+    "frame": "challenge",
+    "title": {
+      "translate": "advancements.kuonreicraft.stomp_kill.title"
+    },
+    "description": {
+      "translate": "advancements.kuonreicraft.stomp_kill.description"
+    },
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "trigger": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "trigger"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

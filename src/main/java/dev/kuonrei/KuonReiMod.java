@@ -29,6 +29,8 @@ import net.neoforged.neoforge.registries.*;
 public final class KuonReiMod {
     public static final String ID="kuonreicraft";
     static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, ID);
+    public static final DeferredHolder<SoundEvent, SoundEvent> BABY_BURGER =
+        SOUNDS.register("item.burger.baby", SoundEvent::createVariableRangeEvent);
     public static final DeferredHolder<SoundEvent, SoundEvent> BURGER_END =
         SOUNDS.register("item.burger.end", SoundEvent::createVariableRangeEvent);
     public static final DeferredHolder<SoundEvent, SoundEvent> BURGER_VOICE =
@@ -92,7 +94,10 @@ public final class KuonReiMod {
     static final DeferredHolder<CreativeModeTab,CreativeModeTab> MAIN_TAB = TABS.register("main", () ->
         CreativeModeTab.builder().title(Component.translatable("itemGroup.kuonreicraft.main"))
             .icon(() -> FRAGMENT.get().getDefaultInstance())
-            .displayItems((parameters, output) -> ITEMS.getEntries().forEach(item -> output.accept(item.get())))
+            .displayItems((parameters, output) -> {
+                ITEMS.getEntries().forEach(item -> output.accept(item.get()));
+                output.accept(SayoriBook.create());
+            })
             .build());
 
     // Registry aliases are for existing worlds, not duplicate item registrations.
@@ -106,7 +111,16 @@ public final class KuonReiMod {
         return player.isShiftKeyDown() && player.getMainHandItem().isEmpty()
             && player.getOffhandItem().isEmpty() && ModList.get().isLoaded("carryon");
     }
+    static final DeferredHolder<SoundEvent, SoundEvent> COLD = SOUNDS.register("entity.rei_pig.cold",SoundEvent::createVariableRangeEvent);
+    static final DeferredHolder<SoundEvent, SoundEvent> SCARED = SOUNDS.register("entity.rei_pig.scared",SoundEvent::createVariableRangeEvent);
+    static final DeferredHolder<SoundEvent, SoundEvent> EMBARRASSED = SOUNDS.register("entity.rei_pig.awkward",SoundEvent::createVariableRangeEvent);
     public KuonReiMod(IEventBus bus){
+        BeanContent.register(bus);
+        SayoriContent.register(bus);
+        ReiStockings.register(bus);
+        ReiMeter.register(bus);
+        PlushContent.register(bus);
+        ReiProgress.register(bus);
         aliasLegacyIds(BLOCKS, "rei_plush");
         aliasLegacyIds(TYPES, "rei_pig", "jellyfish", "awkward_ball");
         aliasLegacyIds(ITEMS, "rei_plush", "rei_pig_spawn_egg", "awkward_ball", "rei_pig_fragment",
@@ -114,6 +128,7 @@ public final class KuonReiMod {
         ReiPigSpawns.SERIALIZERS.register(bus);
         NeoForge.EVENT_BUS.addListener(ReiPigSupplement::afterLevelTick);
         NeoForge.EVENT_BUS.addListener(BurgerItem::trackHands);
+        NeoForge.EVENT_BUS.addListener(BurgerItem::logout);
         SOUNDS.register(bus);
         TABS.register(bus);
         TYPES.register(bus); BLOCKS.register(bus); BLOCK_ENTITIES.register(bus); ITEMS.register(bus);
@@ -133,6 +148,7 @@ public final class KuonReiMod {
                 e.accept(DRY_BLOCK_ITEM.get()); e.accept(WET_BLOCK_ITEM.get());
             }
             if(e.getTabKey().location().toString().equals("minecraft:combat"))e.accept(AWKWARD_BALL.get());
+            if(e.getTabKey().location().toString().equals("minecraft:combat"))e.accept(ReiStockings.ITEM.get());
             if(e.getTabKey().location().toString().equals("minecraft:ingredients"))e.accept(FRAGMENT.get());
             if(e.getTabKey().location().toString().equals("minecraft:food_and_drinks"))e.accept(COOKED_REI.get());
             if(e.getTabKey().location().toString().equals("minecraft:functional_blocks"))e.accept(REI_PLUSH_ITEM.get());

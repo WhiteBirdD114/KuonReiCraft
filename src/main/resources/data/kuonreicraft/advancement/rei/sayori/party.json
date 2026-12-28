@@ -1,0 +1,30 @@
+{
+  "display": {
+    "icon": {
+      "id": "kuonreicraft:burger",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancement.kuonreicraft.sayori.party.title"
+    },
+    "description": {
+      "translate": "advancement.kuonreicraft.sayori.party.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "trigger": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "trigger"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "kuonreicraft:rei/sayori/meter"
+}

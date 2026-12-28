@@ -1,8 +1,18 @@
 package dev.kuonrei;
 
 import com.mojang.serialization.MapCodec;
-import java.util.Map;
-import java.util.WeakHashMap;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.*;
+import net.minecraft.world.level.block.RenderShape;
+import static net.minecraft.world.level.block.state.properties.BlockStateProperties.POWERED;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -28,8 +38,49 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 public final class ReiPlushBlock extends HorizontalDirectionalBlock implements EntityBlock {
     // Carry On's default settings recognise block entities. No ticking or stored inventory.
+    // Bit 0 = removed hat, bits 1..2 = pose, remaining bits = dye id + 1.
+    // Zero (old saves and crafted items) always means the original, fully dressed plush.
     public static final class PlushEntity extends BlockEntity {
+        int outfit;
+        Component name;
+        long lastPet = -100;
+
         public PlushEntity(BlockPos pos, BlockState state) { super(KuonReiMod.PLUSH_ENTITY.get(),pos,state); }
+        boolean bare() { return (outfit & 1) != 0; }
+        int pose() { return (outfit >> 1) & 3; }
+        int dye() { return (outfit >> 3) - 1; }
+
+        @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+            super.saveAdditional(tag, registries);
+            tag.putInt("Outfit", outfit);
+            if (name != null) tag.putString("CustomName", Component.Serializer.toJson(name, registries));
+        }
+        @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+            super.loadAdditional(tag, registries);
+            outfit = Math.clamp(tag.getInt("Outfit"), 0, 135);
+            name = tag.contains("CustomName") ? parseCustomNameSafe(tag.getString("CustomName"), registries) : null;
+        }
+        @Override protected void collectImplicitComponents(DataComponentMap.Builder builder) {
+            super.collectImplicitComponents(builder);
+            if (outfit != 0) builder.set(PlushContent.OUTFIT.get(), outfit);
+            if (name != null) builder.set(DataComponents.CUSTOM_NAME, name);
+        }
+        @Override protected void applyImplicitComponents(DataComponentInput input) {
+            super.applyImplicitComponents(input);
+            outfit = Math.clamp(input.getOrDefault(PlushContent.OUTFIT.get(), 0), 0, 135);
+            name = input.get(DataComponents.CUSTOM_NAME);
+        }
+        @Override public void removeComponentsFromTag(CompoundTag tag) {
+            super.removeComponentsFromTag(tag);
+            tag.remove("Outfit");
+            tag.remove("CustomName");
+        }
+        @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+            return saveWithoutMetadata(registries);
+        }
+        @Override public ClientboundBlockEntityDataPacket getUpdatePacket() {
+            return ClientboundBlockEntityDataPacket.create(this);
+        }
     }
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new PlushEntity(pos,state);
@@ -37,18 +88,80 @@ public final class ReiPlushBlock extends HorizontalDirectionalBlock implements E
     public static final MapCodec<ReiPlushBlock> CODEC=simpleCodec(ReiPlushBlock::new);
     @Override public MapCodec<ReiPlushBlock> codec(){return CODEC;}
     private static final VoxelShape SHAPE=Block.box(2,0,2,14,15,14);
-    // Server-thread-only; weak keys do not retain disconnected players.
-    private static final Map<Player,Integer> LAST_PET_TICK=new WeakHashMap<>();
-    private static final int PET_COOLDOWN_TICKS=20;
-
     public ReiPlushBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING,Direction.SOUTH));
+        registerDefaultState(stateDefinition.any().setValue(FACING,Direction.SOUTH).setValue(POWERED,false));
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState().setValue(FACING,context.getHorizontalDirection().getOpposite());
+        return defaultBlockState().setValue(FACING,context.getHorizontalDirection().getOpposite())
+            .setValue(POWERED,context.getLevel().hasNeighborSignal(context.getClickedPos()));
+    }
+
+    @Override protected RenderShape getRenderShape(BlockState state) {
+        return RenderShape.ENTITYBLOCK_ANIMATED;
+    }
+
+    @Override protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbor,
+                                               BlockPos source, boolean moving) {
+        if (!level.isClientSide && state.getValue(POWERED) != level.hasNeighborSignal(pos))
+            level.setBlock(pos, state.cycle(POWERED), UPDATE_CLIENTS);
+    }
+
+    @Override public void appendHoverText(ItemStack stack, Item.TooltipContext context,
+                                           java.util.List<Component> lines, TooltipFlag flag) {
+        super.appendHoverText(stack, context, lines, flag);
+        if ((stack.getOrDefault(PlushContent.OUTFIT.get(), 0) & 1) != 0)
+            lines.add(Component.translatable("tooltip.kuonreicraft.plush.no_beret").withStyle(net.minecraft.ChatFormatting.GRAY));
+    }
+
+    @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                                        Player player, InteractionHand hand, BlockHitResult hit) {
+        if (!(level.getBlockEntity(pos) instanceof PlushEntity plush) || !player.mayBuild())
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        boolean shear = stack.is(Items.SHEARS);
+        boolean consume = false;
+        int next = plush.outfit;
+        Component name = plush.name;
+        if (shear) {
+            next |= 1;
+        } else if (stack.is(PlushContent.BERET.get())) {
+            next &= ~1;
+            consume = true;
+        } else if (stack.getItem() instanceof DyeItem dye) {
+            next = (next & 7) | ((dye.getDyeColor().getId() + 1) << 3);
+            consume = true;
+        } else if (stack.is(Items.NAME_TAG) && stack.has(DataComponents.CUSTOM_NAME)) {
+            name = stack.get(DataComponents.CUSTOM_NAME);
+            consume = true;
+        } else {
+            // Props are visual only; neither accept nor produce a real stack.
+            int pose = BurgerItem.isBurger(stack) ? 1 : stack.is(Items.MELON_SLICE) ? 2 :
+                stack.is(Items.BOOK) || stack.is(Items.WRITABLE_BOOK) || stack.is(Items.WRITTEN_BOOK)
+                    || stack.is(Items.ENCHANTED_BOOK) ? 3 : 0;
+            if (pose == 0) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            next = (next & ~6) | (pose == plush.pose() ? 0 : pose << 1);
+        }
+        if (!level.isClientSide && (next != plush.outfit || !java.util.Objects.equals(name, plush.name))) {
+            plush.outfit = next;
+            plush.name = name;
+            plush.setChanged();
+            level.sendBlockUpdated(pos, state, state, UPDATE_CLIENTS);
+            if (shear) {
+                stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
+                player.getInventory().placeItemBackInInventory(new ItemStack(PlushContent.BERET.get()));
+            } else if (consume) stack.consume(1, player);
+            level.playSound(null, pos, shear ? SoundEvents.SHEEP_SHEAR : SoundEvents.WOOL_HIT,
+                SoundSource.BLOCKS, .5f, 1.15f);
+        }
+        return ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    @Override protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int value) {
+        if (id != 1) return super.triggerEvent(state, level, pos, id, value);
+        if (level.getBlockEntity(pos) instanceof PlushEntity plush) plush.lastPet = level.getGameTime();
+        return true;
     }
 
     @Override
@@ -56,20 +169,16 @@ public final class ReiPlushBlock extends HorizontalDirectionalBlock implements E
         // useWithoutItem may also be reached as a fallback for an item interaction.
         if (!player.getMainHandItem().isEmpty() || KuonReiMod.reserveCarryGesture(player)) return InteractionResult.PASS;
         if (world instanceof ServerLevel serverWorld) {
-            int now=serverWorld.getServer().getTickCount();
-            Integer last=LAST_PET_TICK.get(player);
-            if (last==null || now-last>=PET_COOLDOWN_TICKS) {
-                LAST_PET_TICK.put(player,now);
-                serverWorld.sendParticles(ParticleTypes.HEART,pos.getX()+0.5,pos.getY()+0.9,pos.getZ()+0.5,3,0.2,0.1,0.2,0.0);
-                serverWorld.playSound(null,pos,SoundEvents.WOOL_HIT,SoundSource.BLOCKS,0.35f,1.2f);
-            }
+            serverWorld.blockEvent(pos,this,1,0);
+            serverWorld.sendParticles(ParticleTypes.HEART,pos.getX()+0.5,pos.getY()+0.9,pos.getZ()+0.5,3,0.2,0.1,0.2,0.0);
+            serverWorld.playSound(null,pos,SoundEvents.WOOL_HIT,SoundSource.BLOCKS,0.35f,1.2f);
         }
         return InteractionResult.sidedSuccess(world.isClientSide);
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING,POWERED);
     }
 
     @Override

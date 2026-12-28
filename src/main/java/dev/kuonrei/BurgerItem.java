@@ -1,60 +1,75 @@
 package dev.kuonrei;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Map;
 import java.util.WeakHashMap;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 public final class BurgerItem extends Item {
-    // Server thread only. The same burger in the other hand keeps the chorus going.
-    private static final Map<ServerPlayer, Hands> HANDS = new WeakHashMap<>();
-    private static final class Hands {
-        boolean holding;
-        long nextEnding;
-    }
+    public static final TagKey<Item> BURGERS = TagKey.create(Registries.ITEM,
+        ResourceLocation.fromNamespaceAndPath(KuonReiMod.ID, "burgers"));
+    public static boolean isBurger(ItemStack stack) { return stack.is(BURGERS); }
     public BurgerItem(Properties properties) { super(properties); }
 
-    static void playQuote(LivingEntity speaker) { play(speaker, KuonReiMod.BURGER_VOICE.get()); }
-    private static void play(LivingEntity speaker, SoundEvent sound) {
-        if (!speaker.level().isClientSide && !speaker.isSilent()) {
-            speaker.level().playSound(null, speaker.getX(), speaker.getY(), speaker.getZ(),
-                sound, speaker.getSoundSource(), .85f, 1.0f);
-        }
+    // One session for both hands. Finished audio never re-arms a session.
+    private static final Map<ServerPlayer, Hands> HANDS = new WeakHashMap<>();
+    private static final int MAX_SINGERS = 8;
+    private static final class Hands {
+        final ArrayList<ReiPig> singers = new ArrayList<>(MAX_SINGERS);
+        boolean finished;
+        int nextJoin;
     }
-    private static void ending(ServerPlayer player, Hands state) {
-        long now = player.level().getGameTime();
-        if (now < state.nextEnding) return;
-        state.nextEnding = now + 60;
-        play(player, KuonReiMod.BURGER_END.get());
+    private static boolean nearby(ServerPlayer player, ReiPig pig) {
+        return player.level()==pig.level() && pig.isAlive() && !pig.isRemoved()
+            && !pig.isSilent() && player.distanceToSqr(pig)<=100;
+    }
+    private static void finish(ServerPlayer player, Hands hands, boolean speak) {
+        if (hands.finished) return;
+        hands.finished=true;
+        for (ReiPig pig : hands.singers) {
+            pig.leaveChorus(player.getUUID(),speak && nearby(player,pig));
+        }
+        hands.singers.clear();
+    }
+    static void logout(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            Hands old=HANDS.remove(player);
+            if(old!=null)finish(player,old,false);
+        }
     }
     static void trackHands(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        if (!player.isAlive() || player.isSpectator() || player.isRemoved()) {
-            HANDS.remove(player);
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.isFakePlayer())return;
+        boolean active=player.isAlive() && !player.isSpectator() && !player.isRemoved();
+        if (!active || !player.isHolding(BurgerItem::isBurger)) {
+            Hands old=HANDS.remove(player);
+            if(old!=null){
+                if(active && !old.finished)ReiProgress.putAway(player);
+                finish(player,old,active);
+            }
             return;
         }
-        if (player.isHolding(KuonReiMod.BURGER.get())) {
-            HANDS.computeIfAbsent(player, key -> new Hands()).holding = true;
-        } else {
-            Hands state = HANDS.get(player);
-            if (state == null) return;
-            if (state.holding) ending(player, state);
-            state.holding = false;
-            if (player.level().getGameTime() >= state.nextEnding) HANDS.remove(player);
-        }
+        Hands hands=HANDS.computeIfAbsent(player, key -> new Hands());
+        if(hands.finished)return;
+        for(ReiPig pig:hands.singers)if(!nearby(player,pig))pig.leaveChorus(player.getUUID(),false);
+        if(hands.singers.size()>=MAX_SINGERS || player.tickCount<hands.nextJoin)return;
+        // First pig immediately, then stagger additional voices. Never loop a completed line.
+        hands.nextJoin=player.tickCount+4;
+        player.serverLevel().getEntitiesOfClass(ReiPig.class,player.getBoundingBox().inflate(10),
+            pig->nearby(player,pig) && !hands.singers.contains(pig)).stream()
+            .min(Comparator.comparingDouble(pig->player.distanceToSqr(pig))).ifPresent(pig->{
+                hands.singers.add(pig);
+                pig.joinChorus(player.getUUID());
+            });
     }
-    @Override public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity eater) {
-        ItemStack result = super.finishUsingItem(stack, level, eater);
-        if (eater instanceof ServerPlayer player) {
-            Hands state = HANDS.computeIfAbsent(player, key -> new Hands());
-            state.holding = false; // consuming the final burger must not also trigger a hand-change line
-            ending(player, state);
-        }
-        return result;
+    // A stack with burgers left stays disarmed until both hands have actually switched away.
+    static void eaten(ServerPlayer player) {
+        finish(player,HANDS.computeIfAbsent(player,key->new Hands()),true);
     }
 }

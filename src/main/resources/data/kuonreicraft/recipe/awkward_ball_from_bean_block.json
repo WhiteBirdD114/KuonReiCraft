@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "kuonreicraft:bean_block"
+    }
+  ],
+  "result": {
+    "id": "kuonreicraft:awkward_ball",
+    "count": 9
+  }
+}

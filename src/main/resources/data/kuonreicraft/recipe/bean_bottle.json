@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "kuonreicraft:awkward_ball"
+    },
+    {
+      "item": "kuonreicraft:awkward_ball"
+    },
+    {
+      "item": "minecraft:glass_bottle"
+    }
+  ],
+  "result": {
+    "id": "kuonreicraft:bean_bottle",
+    "count": 1
+  }
+}

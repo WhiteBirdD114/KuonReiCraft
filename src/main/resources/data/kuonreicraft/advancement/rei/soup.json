@@ -1,0 +1,37 @@
+{
+  "display": {
+    "icon": {
+      "id": "kuonreicraft:pao_pig_soup",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.kuonreicraft.soup.title"
+    },
+    "description": {
+      "translate": "advancements.kuonreicraft.soup.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "trigger": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "kuonreicraft:pao_pig_soup"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "trigger"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "kuonreicraft:rei/meat"
+}

@@ -5,14 +5,9 @@
     {
       "item": "minecraft:bread"
     },
-    [
-      {
-        "item": "minecraft:cooked_beef"
-      },
-      {
-        "item": "kuonreicraft:cooked_rei_pork"
-      }
-    ],
+    {
+      "item": "kuonreicraft:cooked_rei_pork"
+    },
     {
       "item": "minecraft:carrot"
     }

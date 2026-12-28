@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "S S",
+    "WAW",
+    "F F"
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "W": {
+      "item": "minecraft:white_wool"
+    },
+    "A": {
+      "item": "kuonreicraft:concentrated_bean"
+    },
+    "F": {
+      "item": "kuonreicraft:rei_pig_fragment"
+    }
+  },
+  "result": {
+    "id": "kuonreicraft:rei_stockings",
+    "count": 1
+  }
+}

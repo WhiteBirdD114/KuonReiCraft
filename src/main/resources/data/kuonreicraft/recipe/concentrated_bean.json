@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "item": "kuonreicraft:awkward_ball"
+    },
+    {
+      "item": "kuonreicraft:awkward_ball"
+    },
+    {
+      "item": "kuonreicraft:awkward_ball"
+    },
+    {
+      "item": "kuonreicraft:awkward_ball"
+    }
+  ],
+  "result": {
+    "id": "kuonreicraft:concentrated_bean",
+    "count": 1
+  }
+}

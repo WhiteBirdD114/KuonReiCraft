@@ -1,0 +1,30 @@
+{
+  "display": {
+    "icon": {
+      "id": "minecraft:melon_slice",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.kuonreicraft.pet.title"
+    },
+    "description": {
+      "translate": "advancements.kuonreicraft.pet.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "trigger": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "trigger"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "kuonreicraft:rei/root"
+}

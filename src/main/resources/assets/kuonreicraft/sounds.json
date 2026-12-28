@@ -127,5 +127,37 @@
         "name": "kuonreicraft:item/burger_end"
       }
     ]
+  },
+  "entity.rei_pig.cold": {
+    "subtitle": "subtitles.kuonreicraft.rei_pig.cold",
+    "sounds": [
+      {
+        "name": "kuonreicraft:entity/rei_pig/ambient_16"
+      }
+    ]
+  },
+  "entity.rei_pig.scared": {
+    "subtitle": "subtitles.kuonreicraft.rei_pig.scared",
+    "sounds": [
+      {
+        "name": "kuonreicraft:entity/rei_pig/ambient_20"
+      }
+    ]
+  },
+  "entity.rei_pig.awkward": {
+    "subtitle": "subtitles.kuonreicraft.rei_pig.awkward",
+    "sounds": [
+      {
+        "name": "kuonreicraft:entity/rei_pig/ambient_13"
+      }
+    ]
+  },
+  "item.burger.baby": {
+    "subtitle": "subtitles.kuonreicraft.burger_baby",
+    "sounds": [
+      {
+        "name": "kuonreicraft:item/burger_baby"
+      }
+    ]
   }
 }

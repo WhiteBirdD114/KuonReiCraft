@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "NMN",
+    "DGD",
+    " F "
+  ],
+  "key": {
+    "N": {
+      "item": "minecraft:gold_nugget"
+    },
+    "M": {
+      "item": "kuonreicraft:moderator_manuscript"
+    },
+    "D": {
+      "item": "minecraft:red_dye"
+    },
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "F": {
+      "item": "kuonreicraft:rei_pig_fragment"
+    }
+  },
+  "result": {
+    "id": "kuonreicraft:junior_moderator_badge",
+    "count": 1
+  }
+}

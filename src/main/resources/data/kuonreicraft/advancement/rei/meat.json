@@ -1,0 +1,35 @@
+{
+  "display": {
+    "icon": {
+      "id": "kuonreicraft:cooked_rei_pork",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.kuonreicraft.meat.title"
+    },
+    "description": {
+      "translate": "advancements.kuonreicraft.meat.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "trigger": {
+      "trigger": "minecraft:consume_item",
+      "conditions": {
+        "item": {
+          "items": "kuonreicraft:cooked_rei_pork"
+        }
+      }
+    }
+  },
+  "requirements": [
+    [
+      "trigger"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "kuonreicraft:rei/root"
+}

@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "kuonreicraft:burger",
+    {
+      "id": "farmersdelight:hamburger",
+      "required": false
+    }
+  ]
+}

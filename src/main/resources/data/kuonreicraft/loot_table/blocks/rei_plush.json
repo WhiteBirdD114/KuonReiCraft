@@ -3,8 +3,27 @@
   "pools": [
     {
       "rolls": 1,
-      "entries": [{ "type": "minecraft:item", "name": "kuonreicraft:rei_plush" }],
-      "conditions": [{ "condition": "minecraft:survives_explosion" }]
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "kuonreicraft:rei_plush",
+          "functions": [
+            {
+              "function": "minecraft:copy_components",
+              "source": "block_entity",
+              "include": [
+                "kuonreicraft:plush_outfit",
+                "minecraft:custom_name"
+              ]
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
     }
   ]
 }
