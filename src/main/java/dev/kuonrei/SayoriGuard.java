@@ -6,11 +6,8 @@ import java.util.Objects;
 import java.util.UUID;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -41,17 +38,16 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 public final class SayoriGuard {
     private static final int RANGE = 10, ATTACK_RANGE = 12, WITNESS_RANGE = 16;
     private static final int BURST_SIZE = 8, SHOT_INTERVAL = 4, BURST_CD = 30 * 20;
+    private static final int BURST_RETRY_CD = 2 * 20;
     private static final int BAN_HITS = 3, HIT_GAP = 6 * 20, BAN_CD = 60 * 20;
     private static final int EFFECT_TICKS = 10 * 20, BADGE_CD = 45 * 20;
     private static final String DATA = "kuonreicraft:sayori_guard";
     private static final String BADGE_UNTIL = "kuonreicraft:sayori_badge_until";
     private static final String BURST_UNTIL = "BurstUntil", BAN_UNTIL = "BanUntil";
-    private static final Component BURST_MESSAGE = Component.translatable("message.kuonreicraft.sayori.burst");
 
     // Only in-progress volleys are ticked; do not save queued shots or hold entity references.
     private static final Map<ServerLevel, Map<UUID, Volley>> ACTIVE = new HashMap<>();
-    private record Volley(UUID victim, UUID attacker, UUID owner, long nextShot, int fired,
-                          boolean announced) {}
+    private record Volley(UUID victim, UUID attacker, UUID owner, long nextShot, int fired) {}
 
     private SayoriGuard() {}
 
@@ -79,19 +75,21 @@ public final class SayoriGuard {
         if (nearest == null) return;
         long now = clock(level);
         CompoundTag data = state(nearest);
-        boolean burst = now >= data.getLong(BURST_UNTIL);
-        if (burst) data.putLong(BURST_UNTIL, now + BURST_CD);
+        if (now >= data.getLong(BURST_UNTIL)) {
+            // Reserve only a retry cooldown until the first projectile is actually added.
+            var volleys = ACTIVE.computeIfAbsent(level, ignored -> new HashMap<>());
+            if (volleys.putIfAbsent(nearest.getUUID(),
+                    new Volley(victim.getUUID(), attacker.getUUID(), nearest.getOwnerUUID(), now + 1, 0)) == null) {
+                data.putLong(BURST_UNTIL, now + BURST_RETRY_CD);
+            }
+        }
         boolean ban = victim instanceof ServerPlayer && countOwnerHit(data, victim, attacker, now)
             && debuff(attacker, nearest, 3, 1);
         if (ban) {
             data.putLong(BAN_UNTIL, now + BAN_CD);
             nearest.guardPose();
-            Component message = Component.translatable("message.kuonreicraft.sayori.ban", attacker.getDisplayName());
-            notifyWitnesses(level, nearest, attacker, burst ? BURST_MESSAGE.copy().append(" ").append(message) : message);
-        }
-        if (burst) {
-            ACTIVE.computeIfAbsent(level, ignored -> new HashMap<>()).put(nearest.getUUID(),
-                new Volley(victim.getUUID(), attacker.getUUID(), nearest.getOwnerUUID(), now + 1, 0, ban));
+            SayoriFeedback.bubble(attacker, "ban");
+            grantBanWitnesses(level, nearest, attacker);
         }
     }
 
@@ -139,29 +137,34 @@ public final class SayoriGuard {
         for (var entry : Map.copyOf(volleys).entrySet()) {
             Volley volley = entry.getValue();
             if (volley.nextShot() > now) continue;
-            if (!(level.getEntity(entry.getKey()) instanceof YakumoSayori sayori)
-                    || !(level.getEntity(volley.victim()) instanceof LivingEntity victim)
+            if (!(level.getEntity(entry.getKey()) instanceof YakumoSayori sayori)) {
+                volleys.remove(entry.getKey(), volley);
+                continue;
+            }
+            if (!(level.getEntity(volley.victim()) instanceof LivingEntity victim)
                     || !(level.getEntity(volley.attacker()) instanceof Mob attacker)
                     || !Objects.equals(sayori.getOwnerUUID(), volley.owner())
                     || !protects(sayori, victim, attacker)) {
+                if (volley.fired() == 0) state(sayori).putLong(BURST_UNTIL, now + BURST_RETRY_CD);
                 volleys.remove(entry.getKey(), volley);
                 continue;
             }
             var ball = AwkwardBall.guardShot(level, sayori, victim, attacker);
             if (!level.addFreshEntity(ball)) {
+                if (volley.fired() == 0) state(sayori).putLong(BURST_UNTIL, now + BURST_RETRY_CD);
                 volleys.remove(entry.getKey(), volley);
                 continue;
             }
+            if (volley.fired() == 0) state(sayori).putLong(BURST_UNTIL, now + BURST_CD);
             sayori.guardPose();
             sayori.getLookControl().setLookAt(attacker, 30, 30);
-            level.playSound(null, sayori.blockPosition(), SoundEvents.SNOWBALL_THROW, SoundSource.NEUTRAL, .45f, 1f);
             if (volley.fired() == 0) {
                 clouds(level, sayori);
-                if (!volley.announced()) notifyWitnesses(level, sayori, null, BURST_MESSAGE);
+                SayoriFeedback.bubble(sayori, "burst");
             }
             if (volley.fired() + 1 == BURST_SIZE) volleys.remove(entry.getKey(), volley);
             else volleys.replace(entry.getKey(), volley, new Volley(volley.victim(), volley.attacker(), volley.owner(),
-                now + SHOT_INTERVAL, volley.fired() + 1, volley.announced()));
+                now + SHOT_INTERVAL, volley.fired() + 1));
         }
         if (volleys.isEmpty()) ACTIVE.remove(level);
     }
@@ -228,14 +231,12 @@ public final class SayoriGuard {
         }
     }
 
-    private static void notifyWitnesses(ServerLevel level, YakumoSayori sayori, Mob banned, Component message) {
+    private static void grantBanWitnesses(ServerLevel level, YakumoSayori sayori, Mob banned) {
         for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class,
                 sayori.getBoundingBox().inflate(WITNESS_RANGE), p -> realPlayer(p) && p.isAlive()
                     && near(p, sayori, WITNESS_RANGE) && !sayori.isInvisibleTo(p) && p.hasLineOfSight(sayori))) {
-            if (banned != null && (!near(player, banned, WITNESS_RANGE) || banned.isInvisibleTo(player)
-                    || !player.hasLineOfSight(banned))) continue;
-            player.displayClientMessage(message, true);
-            if (banned != null) SayoriProgress.grant(player, "ban");
+            if (near(player, banned, WITNESS_RANGE) && !banned.isInvisibleTo(player) && player.hasLineOfSight(banned))
+                SayoriProgress.grant(player, "ban");
         }
     }
 

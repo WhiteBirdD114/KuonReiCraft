@@ -11,7 +11,6 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
@@ -51,21 +50,14 @@ public final class ReiProgress {
     private static void observe(PlayerTickEvent.Post event){
         if(!(event.getEntity() instanceof ServerPlayer p) || p.isSpectator() || !p.isAlive() || p.isFakePlayer())return;
         if((p.tickCount+p.getId())%10!=0)return;
-        var weakness=p.getEffect(MobEffects.WEAKNESS);
-        if(weakness!=null && (weakness.isInfiniteDuration() || weakness.getDuration()>1200))award(p,"exhausted");
-        boolean chorus=p.isHolding(BurgerItem::isBurger) && missing(p,"chorus");
         boolean first=missing(p,"root"), baby=missing(p,"baby");
-        if(!first && !baby && !chorus)return;
-        int singers=0;
+        if(!first && !baby)return;
         for(var pig:p.serverLevel().getEntitiesOfClass(ReiPig.class,p.getBoundingBox().inflate(16),ReiPig::isAlive)){
-            if(chorus && !pig.isSilent() && p.distanceToSqr(pig)<=100 && ++singers==8){
-                award(p,"chorus");chorus=false;
-            }
             if((first || (baby && pig.isBaby())) && p.distanceToSqr(pig)<=256 && p.hasLineOfSight(pig)){
                 if(first){award(p,"root");first=false;}
                 if(baby && pig.isBaby()){award(p,"baby");baby=false;}
             }
-            if(!first && !baby && !chorus)break;
+            if(!first && !baby)break;
         }
     }
     static void putAway(ServerPlayer p){

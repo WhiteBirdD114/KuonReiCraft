@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "kuonreicraft:item/moderator_manuscript"
+    "layer0": "kuonreicraft:item/yakumo_shashili_manuscript"
   }
 }

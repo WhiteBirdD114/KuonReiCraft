@@ -14,14 +14,14 @@
       "item": "minecraft:gold_ingot"
     },
     "M": {
-      "item": "kuonreicraft:moderator_manuscript"
+      "item": "kuonreicraft:yakumo_shashili_manuscript"
     },
     "J": {
-      "item": "kuonreicraft:junior_moderator_badge"
+      "item": "kuonreicraft:yakumo_shashili_junior_badge"
     }
   },
   "result": {
-    "id": "kuonreicraft:moderator_badge",
+    "id": "kuonreicraft:yakumo_shashili_badge",
     "count": 1
   }
 }

@@ -116,6 +116,16 @@ public final class ReiPlushBlock extends HorizontalDirectionalBlock implements E
             lines.add(Component.translatable("tooltip.kuonreicraft.plush.no_beret").withStyle(net.minecraft.ChatFormatting.GRAY));
     }
 
+    private static int prop(ItemStack stack) {
+        if (BurgerItem.isBurger(stack)) return 1;
+        if (stack.is(Items.MELON_SLICE)) return 2;
+        return stack.is(Items.BOOK) || stack.is(Items.WRITABLE_BOOK) || stack.is(Items.WRITTEN_BOOK)
+            || stack.is(Items.ENCHANTED_BOOK) ? 3 : 0;
+    }
+    private static boolean accessory(ItemStack stack) {
+        return stack.is(Items.SHEARS) || stack.is(PlushContent.BERET.get()) || stack.getItem() instanceof DyeItem
+            || (stack.is(Items.NAME_TAG) && stack.has(DataComponents.CUSTOM_NAME)) || prop(stack)!=0;
+    }
     @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                                         Player player, InteractionHand hand, BlockHitResult hit) {
         if (!(level.getBlockEntity(pos) instanceof PlushEntity plush) || !player.mayBuild())
@@ -137,9 +147,7 @@ public final class ReiPlushBlock extends HorizontalDirectionalBlock implements E
             consume = true;
         } else {
             // Props are visual only; neither accept nor produce a real stack.
-            int pose = BurgerItem.isBurger(stack) ? 1 : stack.is(Items.MELON_SLICE) ? 2 :
-                stack.is(Items.BOOK) || stack.is(Items.WRITABLE_BOOK) || stack.is(Items.WRITTEN_BOOK)
-                    || stack.is(Items.ENCHANTED_BOOK) ? 3 : 0;
+            int pose = prop(stack);
             if (pose == 0) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
             next = (next & ~6) | (pose == plush.pose() ? 0 : pose << 1);
         }
@@ -167,7 +175,8 @@ public final class ReiPlushBlock extends HorizontalDirectionalBlock implements E
     @Override
     protected InteractionResult useWithoutItem(BlockState state,Level world,BlockPos pos,Player player,BlockHitResult hit) {
         // useWithoutItem may also be reached as a fallback for an item interaction.
-        if (!player.getMainHandItem().isEmpty() || KuonReiMod.reserveCarryGesture(player)) return InteractionResult.PASS;
+        if (!player.getMainHandItem().isEmpty() || KuonReiMod.reserveCarryGesture(player)
+                || (player.mayBuild() && accessory(player.getOffhandItem()))) return InteractionResult.PASS;
         if (world instanceof ServerLevel serverWorld) {
             serverWorld.blockEvent(pos,this,1,0);
             serverWorld.sendParticles(ParticleTypes.HEART,pos.getX()+0.5,pos.getY()+0.9,pos.getZ()+0.5,3,0.2,0.1,0.2,0.0);

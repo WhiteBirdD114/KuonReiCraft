@@ -8,14 +8,11 @@ import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.Display;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.inventory.LecternMenu;
 import net.minecraft.world.item.ItemStack;
@@ -40,6 +37,7 @@ public final class SayoriProgress {
     private static final ResourceLocation MAID_TYPE = ResourceLocation.fromNamespaceAndPath(MAID_MOD, "maid");
     private static final String LILY_WHITE = MAID_MOD + ":lily_white";
     private static final double ENCOUNTER_RANGE = 16;
+    private static final String QUESTION_UNTIL = "kuonreicraft:question_until";
     private static final Map<ServerPlayer, BookUse> BOOK_USES = new WeakHashMap<>();
 
     // Touhou Little Maid 1.21's EntityMaid#getModelId, resolved only for its registered entity type.
@@ -96,20 +94,22 @@ public final class SayoriProgress {
         if (!meet && !crossover) return;
         var guests = level.getEntitiesOfClass(YakumoSayori.class, area, m -> canSee(player, m));
         if (guests.isEmpty()) return;
-        if (meet) grant(player, "meet");
+        if (meet) award(player, "meet");
         if (!crossover) return;
         for (var maid : level.getEntitiesOfClass(TamableAnimal.class, area,
                 mob -> MAID_TYPE.equals(BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()))
                     && canSee(player, mob) && isLilyWhite(mob))) {
             for (var guest : guests) {
-                if (guest.distanceToSqr(maid)>36 || !guest.hasLineOfSight(maid)) continue;
+                if (guest.distanceToSqr(maid) > 36 || !guest.hasLineOfSight(maid)) continue;
                 if (award(player, "maid")) {
-                    long now=level.getGameTime();
-                    String key="kuonreicraft:question_until";
-                    if (now>=guest.getPersistentData().getLong(key)) {
-                        guest.getPersistentData().putLong(key, now+60);
-                        level.addFreshEntity(new QuestionMark(level, maid));
-                        level.addFreshEntity(new QuestionMark(level, guest));
+                    long now = level.getGameTime();
+                    var guestData = guest.getPersistentData();
+                    var maidData = maid.getPersistentData();
+                    if (now >= guestData.getLong(QUESTION_UNTIL) && now >= maidData.getLong(QUESTION_UNTIL)) {
+                        guestData.putLong(QUESTION_UNTIL, now + 60);
+                        maidData.putLong(QUESTION_UNTIL, now + 60);
+                        SayoriFeedback.bubble(maid, "question");
+                        SayoriFeedback.bubble(guest, "question");
                     }
                 }
                 return;
@@ -186,33 +186,4 @@ public final class SayoriProgress {
         return content != null && !content.pages().isEmpty() && SayoriBook.isArticle(stack);
     }
 
-    /** A short-lived, vanilla-rendered question mark above the matching maid. */
-    private static final class QuestionMark extends Display.TextDisplay {
-        private final TamableAnimal maid;
-
-        private QuestionMark(ServerLevel level, TamableAnimal maid) {
-            super(EntityType.TEXT_DISPLAY, level);
-            this.maid = maid;
-            var style = new CompoundTag();
-            style.putString("text", "{\"text\":\"?\",\"color\":\"gold\",\"bold\":true}");
-            style.putString("alignment", "center");
-            style.putString("billboard", "center");
-            style.putBoolean("shadow", true);
-            style.putInt("background", 0);
-            readAdditionalSaveData(style);
-            follow();
-        }
-
-        @Override public void tick() {
-            super.tick();
-            if (tickCount >= 32 || !maid.isAlive() || maid.level() != level()) discard();
-            else follow();
-        }
-
-        private void follow() {
-            setPos(maid.getX(), maid.getY() + maid.getBbHeight() + .26, maid.getZ());
-        }
-
-        @Override public boolean shouldBeSaved() { return false; }
-    }
 }

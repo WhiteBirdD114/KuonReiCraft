@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": { "type": "neoforge:mod_loaded", "modid": "kaleidoscope_cookery" }
+    }
+  ],
+  "ingredients": [
+    { "item": "kuonreicraft:wet_jellyfish" },
+    { "item": "minecraft:brown_mushroom" },
+    { "item": "minecraft:kelp" },
+    { "item": "minecraft:bowl" }
+  ],
+  "result": { "id": "kuonreicraft:jellyfish_mushroom_soup", "count": 1 }
+}

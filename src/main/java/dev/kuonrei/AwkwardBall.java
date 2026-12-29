@@ -22,7 +22,7 @@ import net.minecraft.world.phys.HitResult;
 
 public final class AwkwardBall extends ThrowableItemProjectile {
     private static final int WEAKNESS_TICKS = 6 * 20;
-    private static final int CONCENTRATED_WEAKNESS_TICKS = 3 * 20;
+    private static final int CONCENTRATED_WEAKNESS_TICKS = 6 * 20;
     private static final String GUARD_SHOT = "KuonReiGuardShot";
     private GuardTarget guard;
     private boolean expiredGuardShot;
@@ -106,7 +106,9 @@ public final class AwkwardBall extends ThrowableItemProjectile {
             }
             // Only guard against overflow of Minecraft's signed tick counter.
             int duration = (int) Math.min(Integer.MAX_VALUE, (long) remaining + WEAKNESS_TICKS);
-            living.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, duration, 0), getOwner());
+            if (living.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, duration, 0), getOwner())
+                    && duration > 1200 && living instanceof net.minecraft.server.level.ServerPlayer p)
+                ReiProgress.award(p,"exhausted");
         }
     }
 

@@ -1,6 +1,8 @@
 package dev.kuonrei;
 
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.animal.WaterAnimal;
@@ -67,15 +69,15 @@ public final class KuonReiMod {
         TYPES.register("awkward_ball",()->EntityType.Builder.<AwkwardBall>of(AwkwardBall::new,MobCategory.MISC)
             .sized(.25f,.25f).clientTrackingRange(4).updateInterval(10).build(ID+":awkward_ball"));
     static final DeferredItem<AwkwardBallItem> AWKWARD_BALL=ITEMS.register("awkward_ball",()->
-        new AwkwardBallItem(new Item.Properties().stacksTo(16)));
+        new AwkwardBallItem(new Item.Properties().stacksTo(64)));
     public static final DeferredItem<BurgerItem> BURGER = ITEMS.register("burger", () ->
         new BurgerItem(new Item.Properties().stacksTo(16).food(new FoodProperties.Builder()
-            .nutrition(10).saturationModifier(.75f).build())));
+            .nutrition(12).saturationModifier(.75f).build())));
     static final DeferredItem<Item> FRAGMENT=ITEMS.registerSimpleItem("rei_pig_fragment");
     static final DeferredItem<Item> COOKED_REI=ITEMS.registerSimpleItem("cooked_rei_pork",new Item.Properties()
         .food(new FoodProperties.Builder().nutrition(8).saturationModifier(.8f).build()));
-    static final DeferredItem<Item> SOUP=ITEMS.registerSimpleItem("pao_pig_soup",new Item.Properties().stacksTo(1)
-        .food(new FoodProperties.Builder().nutrition(10).saturationModifier(.8f).usingConvertsTo(Items.BOWL).build()));
+    static final DeferredItem<Item> SOUP=bowl("pao_pig_soup",12,.8f,
+        new MobEffectInstance(MobEffects.REGENERATION,100));
     public static final DeferredHolder<EntityType<?>,EntityType<Jellyfish>> JELLY=TYPES.register("jellyfish",()->
         EntityType.Builder.of(Jellyfish::new,MobCategory.WATER_CREATURE).sized(.58f,.8f).eyeHeight(.60f).build(ID+":jellyfish"));
     static final DeferredItem<DeferredSpawnEggItem> JELLY_EGG=ITEMS.register("jellyfish_spawn_egg",()->
@@ -83,13 +85,17 @@ public final class KuonReiMod {
     static final DeferredItem<Item> WET=ITEMS.registerSimpleItem("wet_jellyfish");
     static final DeferredItem<Item> DRIED=ITEMS.registerSimpleItem("dried_jellyfish_head",new Item.Properties()
         .food(new FoodProperties.Builder().nutrition(5).saturationModifier(.6f).build()));
-    private static DeferredItem<Item> bowl(String name,int nutrition,float saturation) {
-        return ITEMS.registerSimpleItem(name,new Item.Properties().stacksTo(1).food(new FoodProperties.Builder()
-            .nutrition(nutrition).saturationModifier(saturation).usingConvertsTo(Items.BOWL).build()));
+    private static DeferredItem<Item> bowl(String name,int nutrition,float saturation,MobEffectInstance... effects) {
+        FoodProperties.Builder food=new FoodProperties.Builder().nutrition(nutrition).saturationModifier(saturation);
+        for (MobEffectInstance effect : effects) food.effect(() -> new MobEffectInstance(effect),1f);
+        // Player.eat already returns one bowl, putting it in inventory (or dropping it) if food remains.
+        return ITEMS.registerSimpleItem(name,new Item.Properties().stacksTo(8).food(food.usingConvertsTo(Items.BOWL).build()));
     }
-    static final DeferredItem<Item> SALAD=bowl("jellyfish_salad",7,.6f);
-    static final DeferredItem<Item> MUSHROOM_SOUP=bowl("jellyfish_mushroom_soup",8,.7f);
-    static final DeferredItem<Item> STIR_FRY=bowl("stir_fried_jellyfish",9,.8f);
+    static final DeferredItem<Item> SALAD=bowl("jellyfish_salad",9,.6f);
+    static final DeferredItem<Item> MUSHROOM_SOUP=bowl("jellyfish_mushroom_soup",10,.7f,
+        new MobEffectInstance(MobEffects.WATER_BREATHING,300));
+    static final DeferredItem<Item> STIR_FRY=bowl("stir_fried_jellyfish",10,.8f,
+        new MobEffectInstance(MobEffects.MOVEMENT_SPEED,300));
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ID);
     static final DeferredHolder<CreativeModeTab,CreativeModeTab> MAIN_TAB = TABS.register("main", () ->
         CreativeModeTab.builder().title(Component.translatable("itemGroup.kuonreicraft.main"))
@@ -97,6 +103,7 @@ public final class KuonReiMod {
             .displayItems((parameters, output) -> {
                 ITEMS.getEntries().forEach(item -> output.accept(item.get()));
                 output.accept(SayoriBook.create());
+                output.accept(SurvivalGuide.create());
             })
             .build());
 
@@ -114,7 +121,9 @@ public final class KuonReiMod {
     static final DeferredHolder<SoundEvent, SoundEvent> COLD = SOUNDS.register("entity.rei_pig.cold",SoundEvent::createVariableRangeEvent);
     static final DeferredHolder<SoundEvent, SoundEvent> SCARED = SOUNDS.register("entity.rei_pig.scared",SoundEvent::createVariableRangeEvent);
     static final DeferredHolder<SoundEvent, SoundEvent> EMBARRASSED = SOUNDS.register("entity.rei_pig.awkward",SoundEvent::createVariableRangeEvent);
-    public KuonReiMod(IEventBus bus){
+    public KuonReiMod(IEventBus bus, net.neoforged.fml.ModContainer container){
+        ReiBalance.register(container);
+        SayoriFeedback.register(bus);
         BeanContent.register(bus);
         SayoriContent.register(bus);
         ReiStockings.register(bus);
@@ -122,6 +131,7 @@ public final class KuonReiMod {
         PlushContent.register(bus);
         ReiProgress.register(bus);
         aliasLegacyIds(BLOCKS, "rei_plush");
+        aliasLegacyIds(BLOCK_ENTITIES, "rei_plush");
         aliasLegacyIds(TYPES, "rei_pig", "jellyfish", "awkward_ball");
         aliasLegacyIds(ITEMS, "rei_plush", "rei_pig_spawn_egg", "awkward_ball", "rei_pig_fragment",
             "cooked_rei_pork", "pao_pig_soup", "jellyfish_spawn_egg", "wet_jellyfish", "dried_jellyfish_head");

@@ -4,10 +4,8 @@ import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -57,18 +55,14 @@ public final class ReiStockings extends ArmorItem {
         NeoForge.EVENT_BUS.addListener(ReiStockings::pulse);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, ReiStockings::land);
     }
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context,
-            List<Component> lines, net.minecraft.world.item.TooltipFlag flag) {
-        lines.add(Component.translatable("tooltip.kuonreicraft.stockings.aura").withStyle(ChatFormatting.AQUA));
-        lines.add(Component.translatable("tooltip.kuonreicraft.stockings.stomp").withStyle(ChatFormatting.GRAY));
-    }
     private static boolean wearing(ServerPlayer player) {
         return player.isAlive() && !player.isSpectator() && !player.isFakePlayer()
             && player.getItemBySlot(EquipmentSlot.FEET).is(ITEM.get());
     }
     private static List<Mob> targets(ServerPlayer player, int limit) {
         return player.serverLevel().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(4,2,4), mob ->
-            mob instanceof Enemy && mob.isAlive() && !mob.isInvulnerable() && !mob.isAlliedTo(player)
+            mob instanceof Enemy && mob.isAlive() && !(mob instanceof net.minecraft.world.entity.TamableAnimal)
+            && !(mob instanceof net.minecraft.world.entity.OwnableEntity pet && pet.getOwnerUUID()!=null) && !mob.isInvulnerable() && !mob.isAlliedTo(player)
             && !player.isAlliedTo(mob) && !mob.getType().is(BOSSES) && mob.getType()!=EntityType.WITHER
             && mob.getType()!=EntityType.ENDER_DRAGON && mob.getType()!=EntityType.WARDEN
             && player.distanceToSqr(mob)<=16 && player.hasLineOfSight(mob))

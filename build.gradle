@@ -3,7 +3,7 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.140'
 }
 group = 'dev.kuonrei'
-version = '1.21.1-0.10.0'
+version = '1.21.1-0.11.0'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 neoForge {
@@ -13,4 +13,34 @@ neoForge {
         server { server(); programArgument '--nogui' }
     }
     mods { kuonreicraft { sourceSet sourceSets.main } }
+}
+
+// Optional client integration. For offline builds pass -PponderJar=/path/to/ponder-neoforge.jar.
+repositories {
+    maven {
+        url = 'https://maven.createmod.net'
+        content { includeGroup 'net.createmod.ponder' }
+    }
+}
+dependencies {
+    if (providers.gradleProperty('ponderJar').isPresent()) {
+        compileOnly files(providers.gradleProperty('ponderJar').get())
+    } else {
+        compileOnly('net.createmod.ponder:ponder-neoforge:1.0.82+mc1.21.1') { transitive = false }
+    }
+}
+
+// Optional: only ProjectE scans its own component processor annotation.
+repositories {
+    maven {
+        url = 'https://www.cursemaven.com'
+        content { includeGroup 'curse.maven' }
+    }
+}
+dependencies {
+    if (providers.gradleProperty('projectEJar').isPresent()) {
+        compileOnly files(providers.gradleProperty('projectEJar').get())
+    } else {
+        compileOnly('curse.maven:projecte-226410:6611984') { transitive = false }
+    }
 }

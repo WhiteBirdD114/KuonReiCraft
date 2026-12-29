@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "kuonreicraft:item/junior_moderator_badge"
+    "layer0": "kuonreicraft:item/yakumo_shashili_junior_badge"
   }
 }

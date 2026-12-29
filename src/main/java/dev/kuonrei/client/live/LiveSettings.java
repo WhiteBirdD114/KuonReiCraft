@@ -9,7 +9,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import net.neoforged.fml.loading.FMLPaths;
 
-/** Local client preferences and notification IDs only. No account information. */
+/** Local preferences and notification IDs only; badge requests are connection state. */
 final class LiveSettings {
     static final String WIKI = "https://wiki.9on0.moe/wiki/久远澪:直播周表/Data";
     static final long DEFAULT_ROOM = 1773209737L;
@@ -23,6 +23,21 @@ final class LiveSettings {
     long room = DEFAULT_ROOM;
     String lastLive = "", lastSoon = "", lastDue = "";
     long mutedStart, mutedUntil;
+
+    boolean recordLiveNotice(long begin, boolean continuing) {
+        String key = room+":"+begin;
+        boolean duplicate = key.equals(lastLive) || (continuing && (begin==0 || (room+":0").equals(lastLive)));
+        if (duplicate) {
+            if (begin>0 && !key.equals(lastLive)) { lastLive=key; save(); }
+            return false;
+        }
+        lastLive=key;
+        return true;
+    }
+
+    void clearUnknownLiveNotice() {
+        if ((room+":0").equals(lastLive)) { lastLive=""; save(); }
+    }
 
     static LiveSettings read() {
         if (Files.notExists(FILE)) return new LiveSettings();

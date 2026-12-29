@@ -68,7 +68,7 @@ final class SayoriModel extends EntityModel<YakumoSayori> {
         var name=entity.getCustomName();
         String text=name==null ? "" : name.getString();
         red="八云红".equals(text);
-        crown="吧主大人".equals(text);
+        crown="八云啥实力".equals(text) || "吧主大人".equals(text); // legacy name tags
     }
 
     private float weight(State state) {

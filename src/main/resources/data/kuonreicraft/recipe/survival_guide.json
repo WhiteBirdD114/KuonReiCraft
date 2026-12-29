@@ -1,0 +1,806 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:book"
+    },
+    {
+      "item": "minecraft:wheat_seeds"
+    }
+  ],
+  "result": {
+    "id": "minecraft:written_book",
+    "count": 1,
+    "components": {
+      "minecraft:item_name": {
+        "translate": "book.kuonreicraft.survival_guide.title",
+        "fallback": "Rei Survival Guide"
+      },
+      "minecraft:custom_data": {
+        "kuonreicraft:survival_guide": true
+      },
+      "minecraft:written_book_content": {
+        "title": "澪拒离生存指南",
+        "author": "KuonReiCraft",
+        "resolved": true,
+        "pages": [
+          {
+            "text": "",
+            "extra": [
+              {
+                "translate": "book.kuonreicraft.survival_guide.contents",
+                "fallback": "Rei Survival Guide\nContents",
+                "bold": true
+              },
+              "\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.chapter.pig",
+                "fallback": "Raising Rei Pigs",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "2"
+                }
+              },
+              "\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.chapter.beans",
+                "fallback": "Beans & Launcher",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "5"
+                }
+              },
+              "\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.chapter.stockings",
+                "fallback": "White Thigh-Highs",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "8"
+                }
+              },
+              "\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.chapter.plush",
+                "fallback": "Kuon Rei Plush",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "11"
+                }
+              },
+              "\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.chapter.sayori",
+                "fallback": "Yakumo Sayori",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "13"
+                }
+              },
+              "\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.chapter.jellyfish",
+                "fallback": "Jellyfish & Blocks",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "17"
+                }
+              },
+              "\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.chapter.cooking",
+                "fallback": "Cooking & Add-ons",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "19"
+                }
+              },
+              "\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.chapter.settings",
+                "fallback": "Streams & Sound",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "26"
+                }
+              }
+            ]
+          },
+          {
+            "text": "",
+            "extra": [
+              {
+                "translate": "book.kuonreicraft.survival_guide.chapter.pig",
+                "fallback": "Raising Rei Pigs",
+                "bold": true
+              },
+              "\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.page.pig.1",
+                "fallback": "Rei Pigs spawn in all three dimensions. Lure with melon slices, cocoa beans, wheat seeds, wet or dried jellyfish, or burgers. Feed two adults one each to breed. These foods also help piglets grow."
+              },
+              "\n\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.contents.back",
+                "fallback": "Back to Contents",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "1"
+                }
+              }
+            ]
+          },
+          {
+            "text": "",
+            "extra": [
+              {
+                "translate": "book.kuonreicraft.survival_guide.chapter.pig",
+                "fallback": "Raising Rei Pigs",
+                "bold": true
+              },
+              "\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.page.pig.2",
+                "fallback": "Don't hit it! Hold a weapon in sight within 6 blocks of an adult until it sweats. Put it away and right-click with both hands empty within 5 seconds. Get 1–2 beans; cooldown 120 seconds per pig."
+              },
+              "\n\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.contents.back",
+                "fallback": "Back to Contents",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "1"
+                }
+              }
+            ]
+          },
+          {
+            "text": "",
+            "extra": [
+              {
+                "translate": "book.kuonreicraft.survival_guide.chapter.pig",
+                "fallback": "Raising Rei Pigs",
+                "bold": true
+              },
+              "\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.page.pig.3",
+                "fallback": "Rangefinder: compass in center, iron above and below, redstone to either side. Hold to scan every 4s, or right-click to scan now. Finds only loaded Rei Pigs in your dimension. Pork Feast Soup scares them."
+              },
+              "\n\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.contents.back",
+                "fallback": "Back to Contents",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "1"
+                }
+              }
+            ]
+          },
+          {
+            "text": "",
+            "extra": [
+              {
+                "translate": "book.kuonreicraft.survival_guide.chapter.beans",
+                "fallback": "Beans & Launcher",
+                "bold": true
+              },
+              "\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.page.beans.1",
+                "fallback": "Throw beans once a second. Both types deal 2 base damage. On damaging hits to survivors, regular beans add 6s of Weakness I. Craft 4 regular beans into 1 concentrated bean for 6s of Weakness II."
+              },
+              "\n\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.contents.back",
+                "fallback": "Back to Contents",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "1"
+                }
+              }
+            ]
+          },
+          {
+            "text": "",
+            "extra": [
+              {
+                "translate": "book.kuonreicraft.survival_guide.chapter.beans",
+                "fallback": "Beans & Launcher",
+                "bold": true
+              },
+              "\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.page.beans.2",
+                "fallback": "Use ingots.\nTop: copper, copper, iron\nMid: conc. bean, stick, —\nBase: —, stick, —\nHold Use: fire every 4 ticks. Takes either bean, hands first. Survival: 1 bean and 1 durability per shot."
+              },
+              "\n\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.contents.back",
+                "fallback": "Back to Contents",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "1"
+                }
+              }
+            ]
+          },
+          {
+            "text": "",
+            "extra": [
+              {
+                "translate": "book.kuonreicraft.survival_guide.chapter.beans",
+                "fallback": "Beans & Launcher",
+                "bold": true
+              },
+              "\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.page.beans.3",
+                "fallback": "Pack 9 regular beans into a block; unpack it to get all 9 back. Standing on it inflicts Weakness. Craft 2 regular beans with a glass bottle; use the result as the brewing ingredient above water bottles for Potions of Weakness."
+              },
+              "\n\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.contents.back",
+                "fallback": "Back to Contents",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "1"
+                }
+              }
+            ]
+          },
+          {
+            "text": "",
+            "extra": [
+              {
+                "translate": "book.kuonreicraft.survival_guide.chapter.stockings",
+                "fallback": "White Thigh-Highs",
+                "bold": true
+              },
+              "\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.page.stockings.1",
+                "fallback": "Crafting grid:\nTop: string, —, string\nMid: white wool, concentrated bean, white wool\nBase: fragment, —, fragment\nFoot armor: 1 armor, 191 durability. Repair at an anvil with Rei Pig Fragments."
+              },
+              "\n\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.contents.back",
+                "fallback": "Back to Contents",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "1"
+                }
+              }
+            ]
+          },
+          {
+            "text": "",
+            "extra": [
+              {
+                "translate": "book.kuonreicraft.survival_guide.chapter.stockings",
+                "fallback": "White Thigh-Highs",
+                "bold": true
+              },
+              "\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.page.stockings.2",
+                "fallback": "Every 5s on dry ground, weaken up to 4 visible hostiles within 4 blocks for 2s. Costs 1 durability if it works. Pauses on stomp cooldown.\nTo stomp, fall 4 or more blocks and hold Sneak as you land."
+              },
+              "\n\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.contents.back",
+                "fallback": "Back to Contents",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "1"
+                }
+              }
+            ]
+          },
+          {
+            "text": "",
+            "extra": [
+              {
+                "translate": "book.kuonreicraft.survival_guide.chapter.stockings",
+                "fallback": "White Thigh-Highs",
+                "bold": true
+              },
+              "\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.page.stockings.3",
+                "fallback": "Stomp hits up to 8 visible hostiles within 4 blocks for 2–6 base damage, plus Weakness (4s), Nausea (3s) and Slowness (1.5s). A hit costs 4 durability; cooldown 12s. No fall protection. Players, allies and ordinary animals aren't targeted."
+              },
+              "\n\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.contents.back",
+                "fallback": "Back to Contents",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "1"
+                }
+              }
+            ]
+          },
+          {
+            "text": "",
+            "extra": [
+              {
+                "translate": "book.kuonreicraft.survival_guide.chapter.plush",
+                "fallback": "Kuon Rei Plush",
+                "bold": true
+              },
+              "\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.page.plush.1",
+                "fallback": "Craft with a Rei Pig Fragment and any wool above, below and to either side. Pet with an empty main hand. Use shears to remove the beret, or the hat to put it back. Use a burger, melon slice or book to toggle a pose; the prop isn't used up."
+              },
+              "\n\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.contents.back",
+                "fallback": "Back to Contents",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "1"
+                }
+              }
+            ]
+          },
+          {
+            "text": "",
+            "extra": [
+              {
+                "translate": "book.kuonreicraft.survival_guide.chapter.plush",
+                "fallback": "Kuon Rei Plush",
+                "bold": true
+              },
+              "\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.page.plush.2",
+                "fallback": "Dye the bow, name the plush with a named name tag, or power it with redstone to make it shake its head. Breaking it keeps its outfit. With Carry On, empty-handed Sneak + right-click is reserved for carrying; regular right-click still pets it."
+              },
+              "\n\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.contents.back",
+                "fallback": "Back to Contents",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "1"
+                }
+              }
+            ]
+          },
+          {
+            "text": "",
+            "extra": [
+              {
+                "translate": "book.kuonreicraft.survival_guide.chapter.sayori",
+                "fallback": "Yakumo Sayori",
+                "bold": true
+              },
+              "\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.page.sayori.1",
+                "fallback": "Find Sayori in plains, sunflower plains, flower forests or cherry groves. Cookies tame her with 20%% odds; try 8 is guaranteed. Success grants a Junior Badge. Use either badge on your own Sayori to toggle follow or sit."
+              },
+              "\n\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.contents.back",
+                "fallback": "Back to Contents",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "1"
+                }
+              }
+            ]
+          },
+          {
+            "text": "",
+            "extra": [
+              {
+                "translate": "book.kuonreicraft.survival_guide.chapter.sayori",
+                "fallback": "Yakumo Sayori",
+                "bold": true
+              },
+              "\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.page.sayori.2",
+                "fallback": "Wild Sayoris follow players holding a cookie or either badge. You can't command a wild Sayori or another player's Sayori."
+              },
+              "\n\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.contents.back",
+                "fallback": "Back to Contents",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "1"
+                }
+              }
+            ]
+          },
+          {
+            "text": "",
+            "extra": [
+              {
+                "translate": "book.kuonreicraft.survival_guide.chapter.sayori",
+                "fallback": "Yakumo Sayori",
+                "bold": true
+              },
+              "\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.page.sayori.3",
+                "fallback": "Empty hands: pet. Owners can Sneak + right-click empty-handed to sit, unless Carry On takes over.\nGive paper to wild or your own Sayori for a guaranteed manuscript. Cooldown 10s. Not while writing."
+              },
+              "\n\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.contents.back",
+                "fallback": "Back to Contents",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "1"
+                }
+              }
+            ]
+          },
+          {
+            "text": "",
+            "extra": [
+              {
+                "translate": "book.kuonreicraft.survival_guide.chapter.sayori",
+                "fallback": "Yakumo Sayori",
+                "bold": true
+              },
+              "\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.page.sayori.4",
+                "fallback": "Give your Sayori a blank Book and Quill for her signed Millennium Bug after 10s. It fits on a lectern.\nShe throws beans to defend her owner or Rei Pigs. The full Badge slows and weakens hostiles for 10s."
+              },
+              "\n\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.contents.back",
+                "fallback": "Back to Contents",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "1"
+                }
+              }
+            ]
+          },
+          {
+            "text": "",
+            "extra": [
+              {
+                "translate": "book.kuonreicraft.survival_guide.chapter.jellyfish",
+                "fallback": "Jellyfish & Blocks",
+                "bold": true
+              },
+              "\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.page.jellyfish.1",
+                "fallback": "Find jellyfish near the ocean surface. They have 3 hearts and drop 1 wet jellyfish with mob loot enabled. Dry it in a furnace (10s), smoker (5s), campfire (30s), or Create press. Dried Jellyfish restores 5 hunger points."
+              },
+              "\n\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.contents.back",
+                "fallback": "Back to Contents",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "1"
+                }
+              }
+            ]
+          },
+          {
+            "text": "",
+            "extra": [
+              {
+                "translate": "book.kuonreicraft.survival_guide.chapter.jellyfish",
+                "fallback": "Jellyfish & Blocks",
+                "bold": true
+              },
+              "\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.page.jellyfish.2",
+                "fallback": "Pack 9 wet or dried jellyfish into a block; unpack to get all 9 back. Hoes break them faster. A dry block absorbs up to 24 water blocks within 3 steps, then turns wet. Dry it in a furnace in 10s."
+              },
+              "\n\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.contents.back",
+                "fallback": "Back to Contents",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "1"
+                }
+              }
+            ]
+          },
+          {
+            "text": "",
+            "extra": [
+              {
+                "translate": "book.kuonreicraft.survival_guide.chapter.cooking",
+                "fallback": "Cooking & Add-ons",
+                "bold": true
+              },
+              "\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.page.cooking.1",
+                "fallback": "Burger: craft bread, carrot and cooked Rei pork. Without Farmer’s Delight, cooked beef also works. In Kaleidoscope Cookery, oil a wok and stir bread, lettuce, tomato and cooked Rei pork 3+ times. Takes 10s; no bowl."
+              },
+              "\n\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.contents.back",
+                "fallback": "Back to Contents",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "1"
+                }
+              }
+            ]
+          },
+          {
+            "text": "",
+            "extra": [
+              {
+                "translate": "book.kuonreicraft.survival_guide.chapter.cooking",
+                "fallback": "Cooking & Add-ons",
+                "bold": true
+              },
+              "\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.page.cooking.2",
+                "fallback": "Hold a burger and up to 8 Rei Pigs within 10 blocks sing once. Put away both hands’ burgers or finish eating one to hear the pigs’ follow-up. Holding the burger doesn't loop the chorus. Switch away and take it out again for a new round."
+              },
+              "\n\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.contents.back",
+                "fallback": "Back to Contents",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "1"
+                }
+              }
+            ]
+          },
+          {
+            "text": "",
+            "extra": [
+              {
+                "translate": "book.kuonreicraft.survival_guide.chapter.cooking",
+                "fallback": "Cooking & Add-ons",
+                "bold": true
+              },
+              "\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.page.cooking.3",
+                "fallback": "Pork Feast Soup: craft bowl, cooked Rei pork, carrot and potato. With Kaleidoscope Cookery, use a heated stockpot of water, Rei Pig Fragment, carrot and potato instead. Cover for 15s; serve in a bowl. Eating returns the bowl."
+              },
+              "\n\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.contents.back",
+                "fallback": "Back to Contents",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "1"
+                }
+              }
+            ]
+          },
+          {
+            "text": "",
+            "extra": [
+              {
+                "translate": "book.kuonreicraft.survival_guide.chapter.cooking",
+                "fallback": "Cooking & Add-ons",
+                "bold": true
+              },
+              "\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.page.cooking.4",
+                "fallback": "Salad: dried jellyfish, carrot, kelp, bowl.\nWithout Kaleidoscope Cookery:\nSoup: wet jellyfish, brown mushroom, kelp, bowl.\nStir-fry: dried jellyfish, beetroot, dried kelp, bowl.\nAll are shapeless."
+              },
+              "\n\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.contents.back",
+                "fallback": "Back to Contents",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "1"
+                }
+              }
+            ]
+          },
+          {
+            "text": "",
+            "extra": [
+              {
+                "translate": "book.kuonreicraft.survival_guide.chapter.cooking",
+                "fallback": "Cooking & Add-ons",
+                "bold": true
+              },
+              "\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.page.cooking.5",
+                "fallback": "Kaleidoscope Cookery: add wet jellyfish, brown mushroom, lettuce and kelp to a stockpot of water. Cover for 15s and bowl it. Oil a wok, add 1 dried jellyfish and 2 green chilis, stir 3+ times and bowl after 10s."
+              },
+              "\n\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.contents.back",
+                "fallback": "Back to Contents",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "1"
+                }
+              }
+            ]
+          },
+          {
+            "text": "",
+            "extra": [
+              {
+                "translate": "book.kuonreicraft.survival_guide.chapter.cooking",
+                "fallback": "Cooking & Add-ons",
+                "bold": true
+              },
+              "\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.page.cooking.6",
+                "fallback": "With Create, mix 250 mB water, wet jellyfish, kelp, carrot and a bowl in a basin for salad. In a heated basin, mix 250 mB water, a Rei Pig Fragment, potato, carrot and a bowl for Pork Feast Soup."
+              },
+              "\n\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.contents.back",
+                "fallback": "Back to Contents",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "1"
+                }
+              }
+            ]
+          },
+          {
+            "text": "",
+            "extra": [
+              {
+                "translate": "book.kuonreicraft.survival_guide.chapter.cooking",
+                "fallback": "Cooking & Add-ons",
+                "bold": true
+              },
+              "\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.page.cooking.7",
+                "fallback": "Hunger & effects:\nPork soup: 12, Regen I 5s.\nSalad: 9, no effect.\nMushroom soup: 10, Water Breathing I 15s.\nStir-fry: 10, Speed I 15s.\nEach gives back 1 bowl.\nRei Burger: 12, no bowl."
+              },
+              "\n\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.contents.back",
+                "fallback": "Back to Contents",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "1"
+                }
+              }
+            ]
+          },
+          {
+            "text": "",
+            "extra": [
+              {
+                "translate": "book.kuonreicraft.survival_guide.chapter.settings",
+                "fallback": "Streams & Sound",
+                "bold": true
+              },
+              "\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.page.settings.1",
+                "fallback": "Client alerts are on by default. They check a public schedule and Bilibili and remind you 10 min early. Use /kuonreicraft_live, the chat settings link or mod config to adjust alerts or turn off polling."
+              },
+              "\n\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.contents.back",
+                "fallback": "Back to Contents",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "1"
+                }
+              }
+            ]
+          },
+          {
+            "text": "",
+            "extra": [
+              {
+                "translate": "book.kuonreicraft.survival_guide.chapter.settings",
+                "fallback": "Streams & Sound",
+                "bold": true
+              },
+              "\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.page.settings.2",
+                "fallback": "Music & Sounds: Cries controls hurt, death and burger voices. Chorus has a sub-slider. Chatter and alerts are separate. Toggle bubbles and passive readings in Gameplay Hints."
+              },
+              "\n\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.contents.back",
+                "fallback": "Back to Contents",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "1"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -30,20 +30,25 @@ public final class DryJellyfishBlock extends Block {
 
     @Override protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) {
         super.onPlace(state, level, pos, old, moved);
-        if (!level.isClientSide && !old.is(this)) level.scheduleTick(pos, this, 1);
+        if (!level.isClientSide && !old.is(this) && ReiBalance.dryBlockAbsorption()) {
+            level.scheduleTick(pos, this, 1);
+        }
     }
 
     @Override protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block,
                                               BlockPos neighbor, boolean moved) {
         super.neighborChanged(state, level, pos, block, neighbor, moved);
         // Defer to avoid recursively absorbing during adjacent block updates.
-        if (!level.isClientSide && level.getFluidState(neighbor).is(FluidTags.WATER)) {
+        if (level instanceof ServerLevel server && ReiBalance.dryBlockAbsorption()
+                && accessible(server, neighbor)
+                && server.getFluidState(neighbor).is(FluidTags.WATER)) {
             level.scheduleTick(pos, this, 1);
         }
     }
 
     @Override protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        if (!level.getBlockState(pos).is(this)) return;
+        if (!ReiBalance.dryBlockAbsorption() || !accessible(level, pos) || !loadedNeighbors(level, pos)
+                || !level.getBlockState(pos).is(this)) return;
         Set<BlockPos> visited = new HashSet<>();
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
         queue.add(pos.immutable());
@@ -54,27 +59,47 @@ public final class DryJellyfishBlock extends Block {
                 BlockPos center = queue.removeFirst();
                 for (Direction dir : DIRECTIONS) {
                     BlockPos next = center.relative(dir);
-                    if (!visited.add(next) || !level.hasChunkAt(next)) continue;
+                    if (!visited.add(next) || !accessible(level, next)) continue;
                     if (!drain(level, next)) continue;
+                    // Neighbor updates may have removed or replaced the absorber.
+                    if (!level.getBlockState(pos).is(this)) return;
                     queue.addLast(next);
                     if (++drained == CAPACITY) break;
                 }
             }
         }
-        if (drained > 0 && level.getBlockState(pos).is(this)) {
-            level.setBlockAndUpdate(pos, KuonReiMod.WET_BLOCK.get().defaultBlockState());
+        if (drained > 0 && level.setBlockAndUpdate(pos, KuonReiMod.WET_BLOCK.get().defaultBlockState())) {
             level.playSound(null, pos, SoundEvents.SPONGE_ABSORB, SoundSource.BLOCKS, 1f, 1f);
         }
     }
 
+    private static boolean accessible(ServerLevel level, BlockPos pos) {
+        return level.isInWorldBounds(pos) && level.getWorldBorder().isWithinBounds(pos)
+            && level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) != null;
+    }
+
+    private static boolean loadedNeighbors(ServerLevel level, BlockPos pos) {
+        // State changes notify adjacent blocks; don't start those updates across an unloaded edge.
+        var chunks = level.getChunkSource();
+        int x = pos.getX(), z = pos.getZ();
+        for (int cx = (x - 1) >> 4; cx <= (x + 1) >> 4; cx++) {
+            for (int cz = (z - 1) >> 4; cz <= (z + 1) >> 4; cz++) {
+                if ((cx != (x >> 4) || cz != (z >> 4)) && chunks.getChunkNow(cx, cz) == null) return false;
+            }
+        }
+        return true;
+    }
+
     private static boolean drain(ServerLevel level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
+        if (state.hasBlockEntity() || !state.getFluidState().is(FluidTags.WATER) || !loadedNeighbors(level, pos)) return false;
         if (state.is(Blocks.WATER)) return level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
         // Never replace plants, containers or decorative blocks with air.
-        if (state.getBlock() instanceof SimpleWaterloggedBlock block
+        if (state.getBlock() instanceof SimpleWaterloggedBlock
                 && state.hasProperty(BlockStateProperties.WATERLOGGED) && state.getValue(BlockStateProperties.WATERLOGGED)) {
-            if (!state.setValue(BlockStateProperties.WATERLOGGED, false).canSurvive(level, pos)) return false;
-            return !block.pickupBlock(null, level, pos, state).isEmpty();
+            // Keep the block itself and don't run bucket pickup hooks.
+            BlockState dry = state.setValue(BlockStateProperties.WATERLOGGED, false);
+            return dry.getFluidState().isEmpty() && dry.canSurvive(level, pos) && level.setBlockAndUpdate(pos, dry);
         }
         return false;
     }

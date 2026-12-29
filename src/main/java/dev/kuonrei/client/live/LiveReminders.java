@@ -48,7 +48,7 @@ public final class LiveReminders {
             && prefs.room==LiveSettings.DEFAULT_ROOM && "online".equals(roomStatus);
     }
     private static List<LiveFeed.Slot> slots = List.of();
-    private static boolean claimAvailable;
+    private static boolean badgeRequested;
     private static boolean connected, firstCheck, wasLive, openSettings;
     private static long readyAt, nextRoom, nextWiki, nextTick, revision, lastRefresh, pendingMute;
     private static CompletableFuture<?> roomJob, wikiJob;
@@ -71,8 +71,7 @@ public final class LiveReminders {
             openSettings=true;
             return 1;
         }).then(Commands.literal("badge").executes(context->{
-            if(claimAvailable){claimAvailable=false;claimBadge();}
-            return 1;
+            return claimBadge()?1:0;
         })).then(Commands.literal("skip").then(Commands.argument("start", LongArgumentType.longArg(1))
             .executes(context -> {
                 long requested=LongArgumentType.getLong(context,"start");
@@ -88,18 +87,18 @@ public final class LiveReminders {
     @SubscribeEvent public static void login(ClientPlayerNetworkEvent.LoggingIn event){
         reset();
         connected=true;
+        badgeRequested=false;
         firstCheck=true;
         readyAt=0;
     }
     @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event){
-        claimAvailable=false;
+        badgeRequested=false;
         connected=false;
         openSettings=false;
         reset();
     }
     private static void reset(){
         revision++;
-        claimAvailable=false;
         if(roomJob!=null)roomJob.cancel(true);
         if(wikiJob!=null)wikiJob.cancel(true);
         roomJob=wikiJob=null;
@@ -140,14 +139,14 @@ public final class LiveReminders {
         nextTick=now+1;
         LiveSettings s=settings();
         if(readyAt==0){
-            if(mc.screen!=null)return;
-            if(!s.introShown){
-                chat(tr(s.enabled?"intro":"disabledIntro").append(" ").append(settingsLink()));
-                s.introShown=true;s.save();
-            }
+            if(mc.screen!=null && !(mc.screen instanceof LiveSettingsScreen))return;
             readyAt=now+10;
         }
-        if(!s.enabled || now<readyAt || mc.screen instanceof LiveSettingsScreen)return;
+        if(!s.introShown && mc.screen==null){
+            chat(tr(s.enabled?"intro":"disabledIntro").append(" ").append(settingsLink()));
+            s.introShown=true;s.save();
+        }
+        if(!s.enabled || now<readyAt)return;
         if(s.checkRoom && closeToStart(now) && nextRoom>now+60)nextRoom=now+60;
         poll(now);
         evaluate(now);
@@ -183,20 +182,17 @@ public final class LiveReminders {
                 boolean joining=firstCheck; firstCheck=false;
                 if(!result.live()){
                     wasLive=false;
-                    if((room+":0").equals(s.lastLive)){s.lastLive="";s.save();}
+                    s.clearUnknownLiveNotice();
                     return;
                 }
                 long time=Instant.now().getEpochSecond();
                 long begin=result.start()==null?0:result.start().getEpochSecond();
-                String key=room+":"+begin;
-                boolean duplicate=key.equals(s.lastLive) || (wasLive && (begin==0 || (room+":0").equals(s.lastLive)));
+                boolean continuing=wasLive;
                 wasLive=true;
-                if(duplicate){
-                    if(begin>0 && !key.equals(s.lastLive)){s.lastLive=key;s.save();}
-                    return;
-                }
+                // Reconfirm claim eligibility on this connection even if the alert was seen before.
+                if(Minecraft.getInstance().isSingleplayer())claimBadge();
+                if(!s.recordLiveNotice(begin,continuing))return;
                 pendingMute=0;
-                s.lastLive=key;
                 boolean muted=s.mutedStart>0 && time<=s.mutedUntil && time>=s.mutedStart-3600;
                 s.mutedStart=s.mutedUntil=0;
                 s.save();
@@ -208,22 +204,22 @@ public final class LiveReminders {
                 MutableComponent body=result.title().isBlank()?streamText("defaultTitle"):Component.literal(result.title());
                 if(s.playful && s.room==LiveSettings.DEFAULT_ROOM)body.append(" · ").append(tr("joke."+java.util.concurrent.ThreadLocalRandom.current().nextInt(4)));
                 notifyPlayer(title,body,true);
-                Minecraft client=Minecraft.getInstance();
-                if(client.getConnection()!=null && client.getConnection().hasChannel(ReiProgress.LiveBadge.TYPE)){
-                    if(client.isSingleplayer())claimBadge();
-                    else {
-                        claimAvailable=true;
-                        if(s.display!=1)chat(tr("claim").withStyle(style->style.withColor(ChatFormatting.AQUA).withUnderlined(true)
-                            .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND,"/"+COMMAND+" badge"))));
-                    }
-                }
+                if(s.display!=1 && canClaimBadge())chat(tr("claim").withStyle(style->style.withColor(ChatFormatting.AQUA).withUnderlined(true)
+                    .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND,"/"+COMMAND+" badge"))));
             },Minecraft.getInstance());
         }
     }
-    private static void claimBadge(){
-        var connection=Minecraft.getInstance().getConnection();
-        if(connection!=null && connection.hasChannel(ReiProgress.LiveBadge.TYPE))
-            PacketDistributor.sendToServer(new ReiProgress.LiveBadge());
+    static boolean canClaimBadge(){
+        var client=Minecraft.getInstance();
+        var connection=client.getConnection();
+        return connected && client.player!=null && wasLive && settings().enabled && settings().checkRoom
+            && !badgeRequested && connection!=null && connection.hasChannel(ReiProgress.LiveBadge.TYPE);
+    }
+    static boolean claimBadge(){
+        if(!canClaimBadge())return false;
+        PacketDistributor.sendToServer(new ReiProgress.LiveBadge());
+        badgeRequested=true;
+        return true;
     }
     private static MutableComponent streamText(String key,Object... args){
         return tr((settings().room==LiveSettings.DEFAULT_ROOM?"":"room.")+key,args);

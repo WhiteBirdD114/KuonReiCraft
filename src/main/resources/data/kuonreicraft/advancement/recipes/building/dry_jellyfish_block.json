@@ -6,7 +6,7 @@
       "conditions": {
         "items": [
           {
-            "items": "kuonreicraft:junior_moderator_badge"
+            "items": "kuonreicraft:dried_jellyfish_head"
           }
         ]
       }
@@ -14,7 +14,7 @@
     "has_the_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipe": "kuonreicraft:moderator_badge"
+        "recipe": "kuonreicraft:dry_jellyfish_block"
       }
     }
   },
@@ -26,7 +26,7 @@
   ],
   "rewards": {
     "recipes": [
-      "kuonreicraft:moderator_badge"
+      "kuonreicraft:dry_jellyfish_block"
     ]
   }
 }

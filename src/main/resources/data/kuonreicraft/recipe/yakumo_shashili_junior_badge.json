@@ -11,7 +11,7 @@
       "item": "minecraft:gold_nugget"
     },
     "M": {
-      "item": "kuonreicraft:moderator_manuscript"
+      "item": "kuonreicraft:yakumo_shashili_manuscript"
     },
     "D": {
       "item": "minecraft:red_dye"
@@ -24,7 +24,7 @@
     }
   },
   "result": {
-    "id": "kuonreicraft:junior_moderator_badge",
+    "id": "kuonreicraft:yakumo_shashili_junior_badge",
     "count": 1
   }
 }

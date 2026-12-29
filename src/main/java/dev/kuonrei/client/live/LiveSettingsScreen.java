@@ -5,6 +5,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -13,6 +14,7 @@ import net.minecraft.network.chat.Component;
 final class LiveSettingsScreen extends Screen {
     private final Screen parent;
     private boolean sources;
+    private Button badge;
     private String address, number, error;
     private int left, top, span, half;
     LiveSettingsScreen(Screen parent){
@@ -21,8 +23,8 @@ final class LiveSettingsScreen extends Screen {
         address=LiveReminders.settings().source;
         number=Long.toString(LiveReminders.settings().room);
     }
-    private void button(int x,int y,int w,Component text,Runnable click){
-        addRenderableWidget(Button.builder(text,b->click.run()).bounds(x,y,w,20).build());
+    private Button button(int x,int y,int w,Component text,Runnable click){
+        return addRenderableWidget(Button.builder(text,b->click.run()).bounds(x,y,w,20).build());
     }
     private void choice(int col,int row,Component text,Runnable click){
         button(left+col*(half+6),top+row*24,half,text,()->{click.run();rebuildWidgets();});
@@ -34,7 +36,8 @@ final class LiveSettingsScreen extends Screen {
     }
     @Override protected void init(){
         var s=LiveReminders.settings();
-        span=Math.min(width-24,400);half=(span-6)/2;left=(width-span)/2;top=Math.max(28,(height-184)/2);
+        span=Math.min(width-24,400);half=(span-6)/2;left=(width-span)/2;top=Math.max(23,(height-(sources?184:212))/2);
+        badge=null;
         if(!sources){
             button(left,top,span,tr("enabled",on(s.enabled)),()->{
                 s.enabled=!s.enabled;persist(false);rebuildWidgets();
@@ -54,7 +57,14 @@ final class LiveSettingsScreen extends Screen {
             });
             choice(0,5,tr("sources"),()->{saveOnly();sources=true;});
             button(left+half+6,top+120,half,tr("test"),()->LiveReminders.notifyPlayer(tr("sample"),tr("sampleText"),true));
-            button(left,top+161,span,CommonComponents.GUI_DONE,this::onClose);
+            badge=button(left,top+144,half,tr("claimButton"),()->{
+                LiveReminders.claimBadge();badge.active=LiveReminders.canClaimBadge();
+            });
+            badge.setTooltip(Tooltip.create(tr("claimHint")));
+            badge.active=LiveReminders.canClaimBadge();
+            button(left+half+6,top+144,half,tr("hintSettings"),()->
+                minecraft.setScreen(new dev.kuonrei.client.HintSettingsScreen(this)));
+            button(left,top+185,span,CommonComponents.GUI_DONE,this::onClose);
         }else{
             var input=addRenderableWidget(new EditBox(font,left,top+15,span,20,tr("url")));
             input.setMaxLength(1024);input.setValue(address);input.moveCursorToStart(false);
@@ -67,6 +77,10 @@ final class LiveSettingsScreen extends Screen {
             button(left,top+161,half,CommonComponents.GUI_CANCEL,this::onClose);
             button(left+half+6,top+161,half,CommonComponents.GUI_DONE,()->{if(applySource(false))onClose();});
         }
+    }
+    @Override public void tick(){
+        super.tick();
+        if(badge!=null)badge.active=LiveReminders.canClaimBadge();
     }
     private boolean applySource(boolean refresh){
         var s=LiveReminders.settings();
@@ -97,6 +111,6 @@ final class LiveSettingsScreen extends Screen {
             var s=LiveReminders.settings();
             g.drawCenteredString(font,tr("status",tr(s.enabled?LiveReminders.wikiStatus:"off"),tr(s.enabled&&s.checkRoom?LiveReminders.roomStatus:"off")),width/2,top+124,0xffacf1d2);
         }
-        g.drawCenteredString(font,tr(error!=null?error:sources?"applyHint":"privacy"),width/2,top+145,error==null?0xffc2c2c2:0xffff8989);
+        g.drawCenteredString(font,tr(error!=null?error:sources?"applyHint":"privacy"),width/2,top+(sources?145:169),error==null?0xffc2c2c2:0xffff8989);
     }
 }

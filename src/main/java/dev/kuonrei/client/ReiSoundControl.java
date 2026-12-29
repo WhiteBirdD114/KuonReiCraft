@@ -8,6 +8,7 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.IntConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.OptionInstance;
 import net.minecraft.client.gui.components.OptionsList;
@@ -40,22 +41,34 @@ import org.slf4j.Logger;
 public final class ReiSoundControl {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final String LABEL = "options.kuonreicraft.sao_volume";
+    private static final String CHATTER_LABEL = "options.kuonreicraft.rei_chatter_volume";
+    private static final String BURGER_LABEL = "options.kuonreicraft.burger_volume";
     private static final ResourceLocation ENDING = ResourceLocation.fromNamespaceAndPath(KuonReiMod.ID, "item.burger.end");
     private static final ResourceLocation BABY = ResourceLocation.fromNamespaceAndPath(KuonReiMod.ID, "item.burger.baby");
     private static final ResourceLocation BURGER = ResourceLocation.fromNamespaceAndPath(KuonReiMod.ID, "item.burger.voice");
     private static final ResourceLocation HURT = ResourceLocation.fromNamespaceAndPath(KuonReiMod.ID, "entity.rei_pig.hurt");
     private static final ResourceLocation DEATH = ResourceLocation.fromNamespaceAndPath(KuonReiMod.ID, "entity.rei_pig.death");
+    private static final ResourceLocation CHATTER = ResourceLocation.fromNamespaceAndPath(KuonReiMod.ID, "entity.rei_pig.ambient");
 
     private ReiSoundControl() {}
 
-    static float burgerGain() { return Settings.percent / 100f; }
+    static float burgerGain() { return Settings.percent / 100f * (Settings.burger / 100f); }
+
+    private static float gain(ResourceLocation id) {
+        if (HURT.equals(id) || DEATH.equals(id)) return Settings.percent / 100f;
+        if (BURGER.equals(id) || ENDING.equals(id) || BABY.equals(id)) return burgerGain();
+        if (CHATTER.equals(id)) return Settings.chatter / 100f;
+        return -1f;
+    }
 
     @SubscribeEvent
     public static void addSlider(ScreenEvent.Init.Post event) {
         if (!(event.getScreen() instanceof SoundOptionsScreen)) return;
         for (var listener : event.getListenersList()) {
             if (listener instanceof OptionsList list) {
-                if (list.findOption(VolumeOption.SLIDER) == null) list.addBig(VolumeOption.SLIDER);
+                for (var slider : new OptionInstance<?>[]{VolumeOption.MAIN, VolumeOption.CHATTER_SLIDER, VolumeOption.BURGER_SLIDER}) {
+                    if (list.findOption(slider) == null) list.addBig(slider);
+                }
                 return;
             }
         }
@@ -77,19 +90,17 @@ public final class ReiSoundControl {
         // Moving chorus instances apply the slider live and must retain their identity.
         if (sound instanceof BurgerChorus.Voice) return;
         if (sound == null) return;
-        ResourceLocation id = sound.getLocation();
-        if (!HURT.equals(id) && !DEATH.equals(id) && !BURGER.equals(id) && !ENDING.equals(id) && !BABY.equals(id)) return;
-        int percent = Settings.percent;
-        if (percent == 0) {
+        float multiplier = gain(sound.getLocation());
+        if (multiplier < 0) return;
+        if (multiplier == 0) {
             event.setSound(null);
             return;
         }
         // Manually looped sounds may re-enter PlaySoundEvent with our previous wrapper.
         if (sound instanceof VolumeSound wrapped) sound = wrapped.original;
-        if (percent == 100) {
+        if (multiplier == 1f) {
             event.setSound(sound);
         } else {
-            float multiplier = percent / 100.0F;
             event.setSound(sound instanceof TickableSoundInstance tickable
                     ? new TickableVolumeSound(tickable, multiplier) : new VolumeSound(sound, multiplier));
         }
@@ -107,7 +118,7 @@ public final class ReiSoundControl {
 
     private static void applyInitialGain(SoundSourceEvent event) {
         if (!(event.getSound() instanceof VolumeSound sound)) return;
-        if (Settings.percent == 0) {
+        if (gain(sound.getLocation()) == 0) {
             event.getChannel().stop();
             return;
         }
@@ -119,48 +130,67 @@ public final class ReiSoundControl {
 
     // Lazily created on the first visit to sound options, after config paths are ready.
     private static final class VolumeOption {
-        static final OptionInstance<Integer> SLIDER = new OptionInstance<>(LABEL,
-            OptionInstance.noTooltip(), (label, value) -> Component.translatable("options.percent_value", label, value),
-            new OptionInstance.IntRange(0, 100), Settings.percent, next -> {
-                Settings.percent = next;
-                if (next == 0) {
-                    SoundManager manager = Minecraft.getInstance().getSoundManager();
-                    manager.stop(HURT, null);
-                    manager.stop(DEATH, null);
-                    manager.stop(BURGER, null);
-                    manager.stop(ENDING, null);
-                    manager.stop(BABY, null);
-                }
-            });
+        static final OptionInstance<Integer> MAIN = slider(LABEL, Settings.percent, next -> {
+            Settings.percent = next;
+            if (next == 0) stop(HURT, DEATH, BURGER, ENDING, BABY);
+        });
+        static final OptionInstance<Integer> CHATTER_SLIDER = slider(CHATTER_LABEL, Settings.chatter, next -> {
+            Settings.chatter = next;
+            if (next == 0) stop(CHATTER);
+        });
+        static final OptionInstance<Integer> BURGER_SLIDER = slider(BURGER_LABEL, Settings.burger, next -> {
+            Settings.burger = next;
+            if (next == 0) stop(BURGER, ENDING, BABY);
+        });
+
+        private static OptionInstance<Integer> slider(String key, int value, IntConsumer changed) {
+            return new OptionInstance<>(key, OptionInstance.noTooltip(),
+                (label, percent) -> Component.translatable("options.percent_value", label, percent),
+                new OptionInstance.IntRange(0, 100), value, changed::accept);
+        }
+
+        private static void stop(ResourceLocation... ids) {
+            SoundManager manager = Minecraft.getInstance().getSoundManager();
+            for (ResourceLocation id : ids) manager.stop(id, null);
+        }
     }
 
     private static final class Settings {
         private static final Path FILE = FMLPaths.CONFIGDIR.get().resolve("kuonreicraft-rei-volume.txt");
-        private static volatile int percent = load();
-        private static int savedPercent = percent;
+        private record Volumes(int percent, int chatter, int burger) {}
+        private static final Volumes DEFAULTS = new Volumes(100, 100, 100);
+        private static Volumes saved = load();
+        private static volatile int percent = saved.percent(), chatter = saved.chatter(), burger = saved.burger();
 
-        private static int load() {
+        private static int percent(String value) {
+            int percent = Integer.parseInt(value);
+            if (percent < 0 || percent > 100) throw new NumberFormatException("Volume out of range");
+            return percent;
+        }
+
+        private static Volumes load() {
             try {
-                int value = Integer.parseInt(Files.readString(FILE).trim());
-                if (value >= 0 && value <= 100) return value;
-                LOGGER.warn("Out-of-range Rei sound volume in {}; using 100%", FILE);
+                String[] values = Files.readString(FILE).trim().split("\\s+");
+                if (values.length == 1) return new Volumes(percent(values[0]), 100, 100);
+                if (values.length == 3) return new Volumes(percent(values[0]), percent(values[1]), percent(values[2]));
+                throw new NumberFormatException("Expected one or three percentages");
             } catch (NoSuchFileException ignored) {
                 // First run.
             } catch (IOException | NumberFormatException ex) {
                 LOGGER.warn("Could not read Rei sound volume from {}; using 100%", FILE, ex);
             }
-            return 100;
+            return DEFAULTS;
         }
 
         private static synchronized void save() {
-            int value = percent;
-            if (value == savedPercent) return;
+            Volumes value = new Volumes(percent, chatter, burger);
+            if (value.equals(saved)) return;
             Path temporary = FILE.resolveSibling(FILE.getFileName() + ".tmp");
             try {
                 Files.createDirectories(FILE.getParent());
-                Files.writeString(temporary, value + "\n");
+                Files.writeString(temporary, value.percent()+"\n"+value.chatter()+"\n"+value.burger()+"\n");
                 Files.move(temporary, FILE, StandardCopyOption.REPLACE_EXISTING);
-                savedPercent = value;
+                saved = value;
             } catch (IOException ex) {
                 LOGGER.warn("Could not save Rei sound volume to {}", FILE, ex);
             }

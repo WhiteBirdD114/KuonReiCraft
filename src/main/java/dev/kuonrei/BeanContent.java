@@ -1,7 +1,5 @@
 package dev.kuonrei;
 
-import java.util.List;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -20,7 +18,6 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.Level;
@@ -38,19 +35,14 @@ import net.neoforged.neoforge.registries.DeferredItem;
 
 public final class BeanContent {
     public static final DeferredItem<AwkwardBallItem> CONCENTRATED_BEAN = KuonReiMod.ITEMS.register(
-        "concentrated_bean", () -> new AwkwardBallItem(new Item.Properties().stacksTo(16)));
+        "concentrated_bean", () -> new AwkwardBallItem(new Item.Properties().stacksTo(32)));
     public static final DeferredBlock<Block> BEAN_BLOCK = KuonReiMod.BLOCKS.register(
         "bean_block", () -> new BeanBlock(BlockBehaviour.Properties.of()
             .mapColor(MapColor.COLOR_LIGHT_BLUE).strength(0.6f).sound(SoundType.WET_SPONGE)));
     public static final DeferredItem<BlockItem> BEAN_BLOCK_ITEM = KuonReiMod.ITEMS.register(
         "bean_block", () -> new BlockItem(BEAN_BLOCK.get(), new Item.Properties()));
     public static final DeferredItem<Item> BEAN_BOTTLE = KuonReiMod.ITEMS.register(
-        "bean_bottle", () -> new Item(new Item.Properties().stacksTo(16).craftRemainder(Items.GLASS_BOTTLE)) {
-            @Override public void appendHoverText(ItemStack stack, TooltipContext context,
-                    List<Component> tooltip, TooltipFlag flag) {
-                tooltip.add(Component.translatable("tooltip.kuonreicraft.bean_bottle").withStyle(ChatFormatting.GRAY));
-            }
-        });
+        "bean_bottle", () -> new Item(new Item.Properties().stacksTo(16).craftRemainder(Items.GLASS_BOTTLE)));
     public static final DeferredItem<Item> BEAN_LAUNCHER = KuonReiMod.ITEMS.register(
         "bean_launcher", () -> new BeanLauncher(new Item.Properties().durability(384)));
 
@@ -111,7 +103,8 @@ public final class BeanContent {
             ItemStack launcher = player.getItemInHand(hand);
             if (isEightShot(launcher)) return volley(level,player,hand,launcher);
             if (!player.hasInfiniteMaterials() && findAmmo(player).isEmpty()) {
-                return InteractionResultHolder.pass(launcher);
+                SayoriFeedback.action(player,"empty");
+                return InteractionResultHolder.fail(launcher);
             }
             player.startUsingItem(hand);
             return InteractionResultHolder.consume(launcher);
@@ -120,10 +113,6 @@ public final class BeanContent {
         @Override public int getUseDuration(ItemStack stack, LivingEntity user) { return USE_TICKS; }
         @Override public UseAnim getUseAnimation(ItemStack stack) { return UseAnim.BOW; }
 
-        @Override public void appendHoverText(ItemStack stack, TooltipContext context,
-                List<Component> tooltip, TooltipFlag flag) {
-            tooltip.add(Component.translatable(isEightShot(stack)?"tooltip.kuonreicraft.sayori.volley":"tooltip.kuonreicraft.bean_launcher").withStyle(ChatFormatting.GRAY));
-        }
 
         @Override public void onUseTick(Level level, LivingEntity user, ItemStack launcher, int remaining) {
             if (!(level instanceof ServerLevel server) || !(user instanceof Player player) || player.isSpectator()) return;
@@ -162,10 +151,16 @@ public final class BeanContent {
             var slots=new java.util.ArrayList<ItemStack>();
             if (isAmmo(player.getOffhandItem())) slots.add(player.getOffhandItem());
             for (ItemStack ammo:player.getInventory().items) if (isAmmo(ammo)) slots.add(ammo);
-            if (!creative && (launcher.getMaxDamage()-launcher.getDamageValue()<8
-                    || slots.stream().mapToInt(ItemStack::getCount).sum()<8)) {
-                if (!level.isClientSide) player.displayClientMessage(Component.translatable("message.kuonreicraft.sayori.short"),true);
-                return InteractionResultHolder.fail(launcher);
+            if (!creative) {
+                if (launcher.getMaxDamage()-launcher.getDamageValue()<8) {
+                    if (!level.isClientSide) SayoriFeedback.action(player,"durability");
+                    return InteractionResultHolder.fail(launcher);
+                }
+                int ammoCount=slots.stream().mapToInt(ItemStack::getCount).sum();
+                if (ammoCount<8) {
+                    if (!level.isClientSide) SayoriFeedback.action(player,"ammo",ammoCount);
+                    return InteractionResultHolder.fail(launcher);
+                }
             }
             if (level instanceof ServerLevel server) {
                 if (slots.isEmpty()) slots.add(KuonReiMod.AWKWARD_BALL.get().getDefaultInstance());

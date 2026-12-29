@@ -1,6 +1,8 @@
 package dev.kuonrei.client.live;
 
 import dev.kuonrei.*;
+import dev.kuonrei.client.HintSettingsScreen;
+import dev.kuonrei.client.GameplayHints;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.particles.ParticleTypes;
@@ -31,7 +33,8 @@ public final class SayoriCues {
         int phase=Math.floorMod(mob.tickCount+mob.getId()*37,600);
         boolean burger=phase%160<32 && player.isHolding(BurgerItem::isBurger) && mob.distanceToSqr(player)<36;
         boolean live=phase<55 && LiveReminders.sayoriLive();
-        if ((burger || live) && player.hasLineOfSight(mob)) {
+        var settings=HintSettingsScreen.settings();
+        if (settings.bubbles && settings.flavor && !settings.immersive && (burger || live) && player.hasLineOfSight(mob)) {
             event.setContent((burger ? Component.literal("？") : Component.translatable("message.kuonreicraft.sayori.live"))
                 .withStyle(ChatFormatting.LIGHT_PURPLE));
             event.setCanRender(TriState.TRUE);
@@ -53,8 +56,6 @@ public final class SayoriCues {
         if (BeanContent.isEightShot(item) && !event.getToolTip().isEmpty()) {
             event.getToolTip().set(0,Component.literal("八云啥实力").withStyle(ChatFormatting.GOLD));
         }
-        String key=item.is(SayoriContent.MANUSCRIPT.get())?"paper":item.is(SayoriContent.JUNIOR.get())?"junior":
-            item.is(SayoriContent.BADGE.get())?"badge":SayoriBook.isArticle(item)?"book":null;
-        if (key!=null) event.getToolTip().add(Component.translatable("tooltip.kuonreicraft.sayori."+key).withStyle(ChatFormatting.GRAY,ChatFormatting.ITALIC));
+        GameplayHints.tooltip(event);
     }
 }

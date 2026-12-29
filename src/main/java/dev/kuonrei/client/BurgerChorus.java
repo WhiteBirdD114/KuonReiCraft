@@ -18,6 +18,7 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 /** Entity cues are edges, not a request to loop while a burger is visible. */
 @EventBusSubscriber(modid=KuonReiMod.ID, value=Dist.CLIENT)
 public final class BurgerChorus {
+    private static final int MAX_VOICES=8;
     private static final Map<ReiPig, Voice> singers=new HashMap<>();
     private BurgerChorus() {}
 
@@ -32,7 +33,21 @@ public final class BurgerChorus {
         if(cue==3 || mc.player==null || mc.level!=pig.level() || pig.isSilent() || !pig.isAlive()
                 || mc.player.distanceToSqr(pig)>256 || ReiSoundControl.burgerGain()==0
                 || mc.options.getSoundSourceVolume(SoundSource.NEUTRAL)<=0
-                || mc.options.getSoundSourceVolume(SoundSource.MASTER)<=0 || singers.size()>=8)return;
+                || mc.options.getSoundSourceVolume(SoundSource.MASTER)<=0)return;
+        prune(mc);
+        if(singers.size()>=MAX_VOICES){
+            // Entity cues carry no holder ID. Prefer voices nearest this listener,
+            // regardless of the order in which nearby players' cues arrived.
+            double farthest=mc.player.distanceToSqr(pig);
+            ReiPig victim=null;
+            for(ReiPig singer:singers.keySet()){
+                double distance=mc.player.distanceToSqr(singer);
+                if(distance>farthest){farthest=distance;victim=singer;}
+            }
+            if(victim==null)return;
+            Voice displaced=singers.remove(victim);
+            displaced.silence();manager.stop(displaced);
+        }
         Voice voice=new Voice(pig,cue==2);
         singers.put(pig,voice);
         manager.play(voice);
@@ -44,11 +59,17 @@ public final class BurgerChorus {
     @SubscribeEvent public static void tick(ClientTickEvent.Post event){
         if(singers.isEmpty())return;
         var mc=Minecraft.getInstance();
-        if(mc.isPaused())return;
+        if(!mc.isPaused())prune(mc);
+    }
+    private static void prune(Minecraft mc){
+        var manager=mc.getSoundManager();
         singers.entrySet().removeIf(e->{
             Voice voice=e.getValue();
-            if(voice.isStopped() || mc.level!=e.getKey().level() || !mc.getSoundManager().isActive(voice)){
-                voice.silence();return true;
+            ReiPig pig=e.getKey();
+            if(voice.isStopped() || mc.player==null || mc.level!=pig.level()
+                    || !pig.isAlive() || pig.isRemoved() || pig.isSilent()
+                    || mc.player.distanceToSqr(pig)>256 || !manager.isActive(voice)){
+                voice.silence();manager.stop(voice);return true;
             }
             return false;
         });

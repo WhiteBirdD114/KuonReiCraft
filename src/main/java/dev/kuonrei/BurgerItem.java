@@ -2,7 +2,11 @@ package dev.kuonrei;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
+import java.util.Iterator;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import java.util.WeakHashMap;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -21,10 +25,13 @@ public final class BurgerItem extends Item {
     // One session for both hands. Finished audio never re-arms a session.
     private static final Map<ServerPlayer, Hands> HANDS = new WeakHashMap<>();
     private static final int MAX_SINGERS = 8;
+    private static final int JOIN_INTERVAL = 4, MAX_RETRY = 40;
     private static final class Hands {
         final ArrayList<ReiPig> singers = new ArrayList<>(MAX_SINGERS);
+        final Set<UUID> heard = new HashSet<>();
         boolean finished;
         int nextJoin;
+        int retry = JOIN_INTERVAL;
     }
     private static boolean nearby(ServerPlayer player, ReiPig pig) {
         return player.level()==pig.level() && pig.isAlive() && !pig.isRemoved()
@@ -37,6 +44,7 @@ public final class BurgerItem extends Item {
             pig.leaveChorus(player.getUUID(),speak && nearby(player,pig));
         }
         hands.singers.clear();
+        hands.heard.clear();
     }
     static void logout(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
@@ -57,16 +65,30 @@ public final class BurgerItem extends Item {
         }
         Hands hands=HANDS.computeIfAbsent(player, key -> new Hands());
         if(hands.finished)return;
-        for(ReiPig pig:hands.singers)if(!nearby(player,pig))pig.leaveChorus(player.getUUID(),false);
+        for(Iterator<ReiPig> it=hands.singers.iterator();it.hasNext();){
+            ReiPig pig=it.next();
+            if(!nearby(player,pig)){
+                it.remove();
+                pig.leaveChorus(player.getUUID(),false);
+            }
+        }
         if(hands.singers.size()>=MAX_SINGERS || player.tickCount<hands.nextJoin)return;
-        // First pig immediately, then stagger additional voices. Never loop a completed line.
-        hands.nextJoin=player.tickCount+4;
-        player.serverLevel().getEntitiesOfClass(ReiPig.class,player.getBoundingBox().inflate(10),
-            pig->nearby(player,pig) && !hands.singers.contains(pig)).stream()
-            .min(Comparator.comparingDouble(pig->player.distanceToSqr(pig))).ifPresent(pig->{
-                hands.singers.add(pig);
-                pig.joinChorus(player.getUUID());
-            });
+        // Stagger joins; back off when there is no eligible pig. The UUID history
+        // outlives active slots, including when a pig unloads and returns.
+        ReiPig pig=player.serverLevel().getEntitiesOfClass(ReiPig.class,player.getBoundingBox().inflate(10),
+            candidate->nearby(player,candidate) && !hands.heard.contains(candidate.getUUID())).stream()
+            .min(Comparator.comparingDouble(candidate->player.distanceToSqr(candidate))).orElse(null);
+        if(pig==null){
+            hands.retry=Math.min(MAX_RETRY,hands.retry*2);
+            hands.nextJoin=player.tickCount+hands.retry;
+            return;
+        }
+        hands.retry=JOIN_INTERVAL;
+        hands.nextJoin=player.tickCount+JOIN_INTERVAL;
+        hands.heard.add(pig.getUUID());
+        hands.singers.add(pig);
+        pig.joinChorus(player.getUUID());
+        if(hands.singers.size()==MAX_SINGERS)ReiProgress.award(player,"chorus");
     }
     // A stack with burgers left stays disarmed until both hands have actually switched away.
     static void eaten(ServerPlayer player) {
