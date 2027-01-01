@@ -1,0 +1,30 @@
+{
+  "parent": "kuonreicraft:rei/melon/haji",
+  "display": {
+    "icon": {
+      "id": "kuonreicraft:haji_hood",
+      "count": 1
+    },
+    "frame": "task",
+    "hidden": true,
+    "show_toast": true,
+    "announce_to_chat": false,
+    "title": {
+      "translate": "advancements.kuonreicraft.melon.hood.title"
+    },
+    "description": {
+      "translate": "advancements.kuonreicraft.melon.hood.description"
+    }
+  },
+  "criteria": {
+    "trigger": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "trigger"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

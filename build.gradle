@@ -3,7 +3,7 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.140'
 }
 group = 'dev.kuonrei'
-version = '1.21.1-0.11.0'
+version = '1.21.1-0.12.0'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 neoForge {
@@ -42,5 +42,36 @@ dependencies {
         compileOnly files(providers.gradleProperty('projectEJar').get())
     } else {
         compileOnly('curse.maven:projecte-226410:6611984') { transitive = false }
+    }
+}
+
+// Optional Jade overlay; the pig's own synced data also works with a client-only Jade install.
+repositories {
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeModule 'maven.modrinth', 'jade' }
+    }
+}
+dependencies {
+    if (providers.gradleProperty('jadeJar').isPresent()) {
+        compileOnly files(providers.gradleProperty('jadeJar').get())
+    } else {
+        compileOnly('maven.modrinth:jade:eYz2YBGT') { transitive = false }
+    }
+}
+
+// Optional JEI integration hides only our fallback crop, never a third-party item.
+repositories {
+    maven {
+        url = 'https://maven.blamejared.com'
+        content { includeGroup 'mezz.jei' }
+    }
+}
+dependencies {
+    if (providers.gradleProperty('jeiJar').isPresent()) {
+        compileOnly files(providers.gradleProperty('jeiJar').get())
+    } else {
+        compileOnly 'mezz.jei:jei-1.21.1-common-api:19.64.0.455'
+        compileOnly 'mezz.jei:jei-1.21.1-neoforge-api:19.64.0.455'
     }
 }

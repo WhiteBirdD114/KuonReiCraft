@@ -101,7 +101,8 @@ public final class KuonReiMod {
         CreativeModeTab.builder().title(Component.translatable("itemGroup.kuonreicraft.main"))
             .icon(() -> FRAGMENT.get().getDefaultInstance())
             .displayItems((parameters, output) -> {
-                ITEMS.getEntries().forEach(item -> output.accept(item.get()));
+                ITEMS.getEntries().stream().filter(item -> !MelonFarm.hidden(item.get()))
+                    .forEach(item -> output.accept(item.get()));
                 output.accept(SayoriBook.create());
                 output.accept(SurvivalGuide.create());
             })
@@ -123,6 +124,9 @@ public final class KuonReiMod {
     static final DeferredHolder<SoundEvent, SoundEvent> EMBARRASSED = SOUNDS.register("entity.rei_pig.awkward",SoundEvent::createVariableRangeEvent);
     public KuonReiMod(IEventBus bus, net.neoforged.fml.ModContainer container){
         ReiBalance.register(container);
+        MelonFarm.register(bus);
+        MelonContent.register(bus);
+        HajiMelon.register(bus);
         SayoriFeedback.register(bus);
         BeanContent.register(bus);
         SayoriContent.register(bus);

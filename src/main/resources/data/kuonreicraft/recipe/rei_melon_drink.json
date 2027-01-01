@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "tag": "kuonreicraft:muskmelon_slices"
+    },
+    {
+      "tag": "kuonreicraft:muskmelon_slices"
+    },
+    {
+      "item": "minecraft:glow_berries"
+    },
+    {
+      "item": "minecraft:sugar"
+    },
+    {
+      "item": "minecraft:glass_bottle"
+    }
+  ],
+  "result": {
+    "id": "kuonreicraft:rei_melon_drink",
+    "count": 1
+  }
+}

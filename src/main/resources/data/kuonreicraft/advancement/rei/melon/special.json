@@ -1,0 +1,30 @@
+{
+  "parent": "kuonreicraft:rei/melon/soda",
+  "display": {
+    "icon": {
+      "id": "kuonreicraft:rei_melon_drink",
+      "count": 1
+    },
+    "frame": "task",
+    "hidden": true,
+    "show_toast": true,
+    "announce_to_chat": false,
+    "title": {
+      "translate": "advancements.kuonreicraft.melon.special.title"
+    },
+    "description": {
+      "translate": "advancements.kuonreicraft.melon.special.description"
+    }
+  },
+  "criteria": {
+    "trigger": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "trigger"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

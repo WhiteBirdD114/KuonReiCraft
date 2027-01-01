@@ -11,6 +11,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
@@ -31,6 +32,7 @@ public final class ReiProgress {
         events.addListener(ReiProgress::observe);
         events.addListener(ReiProgress::crafted);
         events.addListener(ReiProgress::hit);
+        events.addListener(EventPriority.NORMAL,true,ReiProgress::knockback);
         events.addListener(ReiProgress::meal);
         events.addListener(EventPriority.LOWEST, ReiProgress::death);
     }
@@ -75,8 +77,13 @@ public final class ReiProgress {
         }
     }
     private static void hit(LivingDamageEvent.Post event){
+        if(event.getSource().getDirectEntity() instanceof ReiPig pig)pig.recordChargeDamage(event);
         if(event.getEntity() instanceof ServerPlayer player && event.getNewDamage()>0
             && event.getSource().getDirectEntity() instanceof AwkwardBall)award(player,"sweating");
+    }
+    private static void knockback(LivingKnockBackEvent event){
+        if(event.getEntity() instanceof ServerPlayer player
+            && player.getLastHurtByMob() instanceof ReiPig pig)pig.adjustChargeKnockback(event);
     }
     private static void meal(LivingEntityUseItemEvent.Finish event){
         if(!(event.getEntity() instanceof ServerPlayer player))return;
@@ -96,13 +103,18 @@ public final class ReiProgress {
             boolean bean=source.getDirectEntity() instanceof AwkwardBall projectile && projectile.getItem().is(REI_ITEMS);
             if(melee || bean)award(attacker,"stomp_kill");
         }
-        if(victim instanceof ReiPig && event.getSource().getEntity() instanceof ServerPlayer killer
+        if(victim instanceof ReiPig && source.getEntity() instanceof ServerPlayer killer
+                && world.getDifficulty()!=Difficulty.PEACEFUL
                 && !killer.isCreative() && !killer.isSpectator() && !killer.isFakePlayer()){
             var witnesses=world.getEntitiesOfClass(ReiPig.class,victim.getBoundingBox().inflate(10),
                 pig->pig!=victim && pig.isAlive() && !pig.isBaby() && !pig.isNoAi() && pig.distanceToSqr(victim)<=100
                     && pig.distanceToSqr(killer)<400 && pig.hasLineOfSight(victim) && pig.hasLineOfSight(killer));
-            witnesses.stream().sorted(Comparator.comparingDouble(pig->pig.distanceToSqr(killer)))
-                .limit(3).forEach(pig->pig.witnessedKill(killer));
+            boolean assignedCharge=false;
+            for(ReiPig pig:witnesses.stream().sorted(Comparator.comparingDouble(p->p.distanceToSqr(killer))).limit(3).toList()){
+                boolean charge=!assignedCharge && pig.chargeReady() && !pig.isAlliedTo(killer);
+                pig.witnessedKill(killer,charge);
+                assignedCharge|=charge;
+            }
         }else if(victim instanceof ServerPlayer player && !player.isFakePlayer() && world.getRandom().nextInt(4)==0){
             world.getEntitiesOfClass(ReiPig.class,player.getBoundingBox().inflate(10),
                 pig->pig.isAlive() && !pig.isSilent() && pig.distanceToSqr(player)<=100)

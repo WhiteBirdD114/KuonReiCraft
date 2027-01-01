@@ -14,22 +14,76 @@ import org.joml.Quaternionf;
 
 final class SayoriModel extends EntityModel<YakumoSayori> {
     private static final Bone[] BONES = Bone.values();
-    private static final float UNIT = .9f / 44.24f;
+    private static final float UNIT = YakumoSayori.MODEL_HEIGHT / 44.24f;
     private final SayoriMesh mesh;
     private final Quaternionf rotation = new Quaternionf();
     private final WeakHashMap<YakumoSayori, Motion> motions = new WeakHashMap<>();
-    private State from, to;
+    private Motion active;
+    private float progress, settle;
     private float blend, time, look, nod, stride, flight, dance, panic, blink;
     private boolean red, crown;
 
+    private static boolean seated(State state) {
+        return state==State.REST || state==State.NAP || state==State.WRITING || state==State.PET;
+    }
+
+    private static float ease(float t) {
+        t=Mth.clamp(t,0,1);
+        return t*t*t*(10+t*(-15+6*t));
+    }
+
     private static final class Motion {
-        State previous, target;
-        float start, duration;
-        Motion(State state) { previous=target=state; }
-        float progress(float age) {
-            if (previous==target) return 1;
-            float f=Mth.clamp((age-start)/duration,0,1);
-            return f*f*(3-2*f);
+        State previous,target;
+        SayoriMesh.Part[] captured;
+        final float[] weights=new float[State.values().length];
+        float start,duration,seatDelta,carry;
+        Motion(State state){previous=target=state;weights[state.ordinal()]=1;}
+        float phase(float age){return duration==0 ? 1 : Mth.clamp((age-start)/duration,0,1);}
+        float weight(State state,float t){return Mth.lerp(t,weights[state.ordinal()],target==state?1f:0f);}
+        float bone(Bone bone,float t){
+            if (t<=0 || t>=1 || seatDelta==0) return ease(t);
+            // Fold legs before landing, open wings before takeoff. Keep face layers in sync.
+            float shift=switch(bone){
+                case LEGL,LEGR -> -.10f;
+                case WINGL,WINGR -> .115f;
+                case ARML,ARMR,PEN -> .04f;
+                case HEAD,EYES,LIDS,CROWN -> .025f;
+                case HAIRL,HAIRR -> .065f;
+                default -> 0f;
+            };
+            return ease(t-shift*seatDelta*4*t*(1-t));
+        }
+        float rock(float t){
+            // A small forward lean as the knees tuck, then a restrained follow-through.
+            return carry*(1-ease(t))+seatDelta*16*t*t*(1-t)*(1-t)*(1.25f-1.7f*t);
+        }
+        SayoriMesh.Part source(SayoriMesh mesh,Bone bone){
+            return captured==null ? mesh.part(previous,bone) : captured[bone.ordinal()];
+        }
+        void change(SayoriMesh mesh,State next,float age){
+            float t=phase(age),mix=ease(t);
+            if (t<1) {
+                var parts=new SayoriMesh.Part[BONES.length];
+                for(Bone bone:BONES) parts[bone.ordinal()]=mesh.freeze(source(mesh,bone),mesh.part(target,bone),bone(bone,t));
+                captured=parts;
+            } else captured=null;
+            carry=rock(t);
+            float sitting=0;
+            for(State s:State.values()){
+                weights[s.ordinal()]=weight(s,mix);
+                if(seated(s))sitting+=weights[s.ordinal()];
+            }
+            seatDelta=(seated(next)?1f:0f)-sitting;
+            previous=target;target=next;start=age;
+            duration=switch(next){
+                case SCARED -> 4f;
+                case GUARD -> 5f;
+                case NAP -> 18f;
+                case REST,WRITING -> 10f+6*Math.abs(seatDelta);
+                case PET -> 9f+3*Math.abs(seatDelta);
+                default -> 9f+5*Math.abs(seatDelta);
+            };
+            duration*=1-.6f*Mth.clamp(weights[next.ordinal()],0,1);
         }
     }
 
@@ -45,16 +99,12 @@ final class SayoriModel extends EntityModel<YakumoSayori> {
             motion=new Motion(next);
             motions.put(entity,motion);
         }
-        if (next!=motion.target) {
-            if (motion.progress(age)>=.5f) motion.previous=motion.target;
-            motion.target=next;
-            motion.start=age;
-            motion.duration=next==State.SCARED ? 3 : next==State.NAP ? 10 : 7;
-        }
-        blend=motion.progress(age);
-        if (blend>=1) motion.previous=next;
-        from=motion.previous;
-        to=next;
+        if (next!=motion.target) motion.change(mesh,next,age);
+        active=motion;
+        progress=motion.phase(age);
+        blend=ease(progress);
+        settle=motion.rock(progress);
+        if (progress>=1) {motion.previous=next;motion.captured=null;}
         time=age+(entity.getId()&255)*3.7f;
         flight=weight(State.PATROL)+weight(State.GUARD)+weight(State.DANCE)+weight(State.SCARED);
         dance=weight(State.DANCE);
@@ -72,7 +122,7 @@ final class SayoriModel extends EntityModel<YakumoSayori> {
     }
 
     private float weight(State state) {
-        return (from==state ? 1-blend : 0)+(to==state ? blend : 0);
+        return active.weight(state,blend);
     }
 
     @Override public void renderToBuffer(PoseStack stack, VertexConsumer out, int light, int overlay, int tint) {
@@ -93,12 +143,13 @@ final class SayoriModel extends EntityModel<YakumoSayori> {
         for (Bone bone : BONES) {
             if ((bone==Bone.CROWN && !crown) || (bone==Bone.LIDS && blink<.86f)
                     || (bone==Bone.EYES && blink>=.86f)) continue;
-            var a=mesh.part(from,bone);
-            var b=mesh.part(to,bone);
+            float t=active.bone(bone,progress);
+            var a=active.source(mesh,bone);
+            var b=mesh.part(active.target,bone);
             if (a==null && b==null) continue;
             var p=a==null ? b : a;
             var q=b==null ? a : b;
-            float x=Mth.lerp(blend,p.x(),q.x()), y=Mth.lerp(blend,p.y(),q.y()), z=Mth.lerp(blend,p.z(),q.z());
+            float x=Mth.lerp(t,p.x(),q.x()), y=Mth.lerp(t,p.y(),q.y()), z=Mth.lerp(t,p.z(),q.z());
             stack.pushPose();
             float side=switch (bone) { case WINGL, HAIRL, ARML, LEGL -> -1; default -> 1; };
             boolean wing=bone==Bone.WINGL || bone==Bone.WINGR;
@@ -106,7 +157,7 @@ final class SayoriModel extends EntityModel<YakumoSayori> {
                 case HEAD, EYES, LIDS, CROWN -> {
                     stack.translate(0,.13f*breath,0);
                     float tilt=weight(State.PET)*.09f*Mth.sin(time*.28f)+dance*.075f*beat;
-                    stack.rotateAround(rotation.rotationZYX(tilt,look,nod+.017f*breath),x,y,z);
+                    stack.rotateAround(rotation.rotationZYX(tilt,look,nod+.017f*breath+.11f*settle),x,y,z);
                     if (bone==Bone.EYES && blink>0) {
                         stack.translate(x,y+4.4f,z);
                         stack.scale(1,1-.9f*blink,1);
@@ -114,11 +165,14 @@ final class SayoriModel extends EntityModel<YakumoSayori> {
                     }
                 }
                 case WINGL, WINGR -> stack.rotateAround(rotation.rotationZYX(
-                        side*(flap*.42f+.03f*breath),side*flap,0),x,y,z);
+                        side*(flap*.42f+.03f*breath),side*(flap+.22f*settle),0),x,y,z);
                 case HAIRL, HAIRR -> stack.rotateAround(rotation.rotationZYX(
                         (.014f+flight*.043f)*Mth.sin(time*.17f+side*.35f-1),look*.22f,
-                        .03f*breath+.065f*flight*Mth.sin(time*.21f-1)),x,y,z);
-                case LEGL, LEGR -> stack.rotateAround(rotation.rotationX(side*(.25f*stride+.15f*dance*beat)),x,y,z);
+                        -.105f*settle+.03f*breath+.065f*flight*Mth.sin(time*.21f-1)),x,y,z);
+                case LEGL, LEGR -> {
+                    stack.translate(0,1.45f*Math.abs(settle),1.75f*Math.abs(settle));
+                    stack.rotateAround(rotation.rotationX(side*(.25f*stride+.15f*dance*beat)-.12f*Math.abs(settle)),x,y,z);
+                }
                 case ARML, ARMR -> {
                     if (bone==Bone.ARML) stack.translate(penX*weight(State.WRITING),penY*weight(State.WRITING),0);
                     stack.rotateAround(rotation.rotationZYX(side*(dance*.17f*beat+panic*.08f*Mth.sin(time*1.3f)),
@@ -130,7 +184,7 @@ final class SayoriModel extends EntityModel<YakumoSayori> {
                 }
                 case BODY -> { }
             }
-            mesh.draw(stack.last(),out,light,overlay,tint,a,b,blend,wing && red);
+            mesh.draw(stack.last(),out,light,overlay,tint,a,b,t,wing && red);
             stack.popPose();
         }
         stack.popPose();

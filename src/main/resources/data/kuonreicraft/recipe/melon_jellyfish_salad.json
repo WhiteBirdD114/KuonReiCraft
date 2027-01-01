@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "tag": "kuonreicraft:muskmelon_slices"
+    },
+    {
+      "item": "kuonreicraft:dried_jellyfish_head"
+    },
+    {
+      "item": "minecraft:kelp"
+    },
+    {
+      "item": "minecraft:bowl"
+    }
+  ],
+  "result": {
+    "id": "kuonreicraft:melon_jellyfish_salad",
+    "count": 1
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "SWS",
+    "WHW"
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "W": {
+      "tag": "minecraft:wool"
+    },
+    "H": {
+      "item": "kuonreicraft:haji_melon"
+    }
+  },
+  "result": {
+    "id": "kuonreicraft:haji_hood",
+    "count": 1
+  }
+}

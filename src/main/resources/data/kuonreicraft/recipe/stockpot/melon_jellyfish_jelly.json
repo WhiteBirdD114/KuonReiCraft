@@ -1,0 +1,29 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "kaleidoscope_cookery"
+    }
+  ],
+  "type": "kaleidoscope_cookery:stockpot",
+  "time": 240,
+  "carrier": {
+    "item": "minecraft:bowl"
+  },
+  "soup_base": "minecraft:water",
+  "ingredients": [
+    {
+      "tag": "kuonreicraft:muskmelon_slices"
+    },
+    {
+      "item": "kuonreicraft:wet_jellyfish"
+    },
+    {
+      "item": "minecraft:sugar"
+    }
+  ],
+  "result": {
+    "id": "kuonreicraft:melon_jellyfish_jelly",
+    "count": 1
+  }
+}

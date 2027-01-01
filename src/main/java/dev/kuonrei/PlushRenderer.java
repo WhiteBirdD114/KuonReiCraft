@@ -10,8 +10,10 @@ import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -21,6 +23,8 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
+
+import static dev.kuonrei.PlushContent.*;
 
 @EventBusSubscriber(modid=KuonReiMod.ID, value=Dist.CLIENT)
 public final class PlushRenderer implements BlockEntityRenderer<PlushEntity> {
@@ -39,8 +43,19 @@ public final class PlushRenderer implements BlockEntityRenderer<PlushEntity> {
 
     private final BlockEntityRendererProvider.Context ctx;
     private final ItemStack burger = new ItemStack(KuonReiMod.BURGER.get());
-    private final ItemStack melon = new ItemStack(Items.MELON_SLICE);
+    private final ItemStack watermelonSlice = new ItemStack(Items.MELON_SLICE);
+    // Tagged alternatives share the same cosmetic pose; never save or copy the player's stack.
+    private final ItemStack muskmelon = modelStack("muskmelon", Items.MELON);
+    private final ItemStack muskmelonSlice = modelStack("muskmelon_slice", Items.MELON_SLICE);
+    private final ItemStack soda = new ItemStack(MelonContent.SODA.get());
+    private final ItemStack hajiHat = new ItemStack(HajiMelon.FRUIT.get());
+    private final ItemStack jellyfishHat = new ItemStack(KuonReiMod.WET.get());
     private PlushRenderer(BlockEntityRendererProvider.Context ctx) { this.ctx = ctx; }
+
+    private static ItemStack modelStack(String path, Item fallback) {
+        return new ItemStack(BuiltInRegistries.ITEM.getOptional(
+            ResourceLocation.fromNamespaceAndPath(KuonReiMod.ID, path)).orElse(fallback));
+    }
 
     private void draw(Layer layer, PlushEntity plush, PoseStack stack, MultiBufferSource buffers, int light, int overlay) {
         int rgb = layer == Layer.DYED ? DyeColor.byId(plush.dye()).getTextureDiffuseColor() : 0xffffff;
@@ -57,11 +72,19 @@ public final class PlushRenderer implements BlockEntityRenderer<PlushEntity> {
         var pos = plush.getBlockPos();
         boolean powered = state.getValue(BlockStateProperties.POWERED);
         int pose = plush.pose();
+        ItemStack held = switch (pose) {
+            case BURGER -> burger;
+            case WATERMELON_SLICE -> watermelonSlice;
+            case MUSKMELON -> muskmelon;
+            case MUSKMELON_SLICE -> muskmelonSlice;
+            case SODA -> soda;
+            default -> ItemStack.EMPTY;
+        };
         long time = level.getGameTime();
         float pet = time - plush.lastPet + partial;
         Layer expression = Layer.FACE;
-        if (pet < 16) expression = pose == 1 || pose == 2 ? Layer.LOVE : Layer.SMILE;
-        else if (pose == 0 && !powered && level.isNight()) expression = Layer.SLEEP;
+        if (pet < 16) expression = held.isEmpty() ? Layer.SMILE : Layer.LOVE;
+        else if (pose == EMPTY && !powered && level.isNight()) expression = Layer.SLEEP;
         else if (Math.floorMod(time + pos.asLong(), 97) < 3) expression = Layer.SLEEP;
 
         stack.pushPose();
@@ -69,25 +92,39 @@ public final class PlushRenderer implements BlockEntityRenderer<PlushEntity> {
         stack.mulPose(Axis.YP.rotationDegrees(-state.getValue(BlockStateProperties.HORIZONTAL_FACING).toYRot()));
         stack.translate(-.5, 0, -.5);
         draw(Layer.BODY, plush, stack, buffers, light, overlay);
-        draw(pose == 0 ? Layer.ARMS : Layer.HUG, plush, stack, buffers, light, overlay);
+        draw(pose == EMPTY ? Layer.ARMS : Layer.HUG, plush, stack, buffers, light, overlay);
         draw(plush.dye() < 0 ? Layer.BOW : Layer.DYED, plush, stack, buffers, light, overlay);
-        if (pose == 3) draw(Layer.BOOK, plush, stack, buffers, light, overlay);
-        if (pose == 1 || pose == 2) {
+        if (pose == BOOK) draw(Layer.BOOK, plush, stack, buffers, light, overlay);
+        if (!held.isEmpty()) {
             stack.pushPose();
-            stack.translate(.5, .25, .793);
-            stack.scale(.335f, .335f, .335f);
-            ctx.getItemRenderer().renderStatic(pose == 1 ? burger : melon, ItemDisplayContext.NONE,
-                light, overlay, stack, buffers, level, 0);
+            stack.translate(.5, pose == SODA ? .27 : .25, pose == MUSKMELON ? .775 : .793);
+            float scale = pose == MUSKMELON ? .24f : .335f;
+            stack.scale(scale, scale, scale);
+            ctx.getItemRenderer().renderStatic(held, ItemDisplayContext.NONE, light, overlay, stack, buffers, level, 0);
             stack.popPose();
         }
         stack.translate(.5, .41, .475);
         if (powered) stack.mulPose(Axis.YP.rotationDegrees((float)Math.sin((time % 20 + partial)*Math.PI/10)*23));
-        if (pose == 3 || pet < 16) stack.mulPose(Axis.XP.rotationDegrees((pose == 3 ? 10 : 0)
+        if (pose == BOOK || pet < 16) stack.mulPose(Axis.XP.rotationDegrees((pose == BOOK ? 10 : 0)
             + (pet < 16 ? 6 * (float)Math.sin(pet*Math.PI/16) : 0)));
         stack.translate(-.5, -.41, -.475);
         draw(Layer.HEAD, plush, stack, buffers, light, overlay);
         draw(expression, plush, stack, buffers, light, overlay);
-        if (!plush.bare()) draw(Layer.HAT, plush, stack, buffers, light, overlay);
+        int hat = plush.hat();
+        if (hat == ORIGINAL_HAT) {
+            if (!plush.bare()) draw(Layer.HAT, plush, stack, buffers, light, overlay);
+        } else {
+            // Anchor to the head so the cosmetic follows both redstone and pet animations.
+            stack.pushPose();
+            boolean haji = hat == HAJI_HAT;
+            stack.translate(.52, haji ? .94 : .90, haji ? .46 : .55);
+            if (!haji) stack.mulPose(Axis.ZP.rotationDegrees(-10));
+            float scale = haji ? .25f : .36f;
+            stack.scale(scale, scale, scale);
+            ctx.getItemRenderer().renderStatic(haji ? hajiHat : jellyfishHat, ItemDisplayContext.NONE,
+                light, overlay, stack, buffers, level, 0);
+            stack.popPose();
+        }
         stack.popPose();
 
         if (plush.name != null && Minecraft.renderNames() && ctx.getEntityRenderer().distanceToSqr(

@@ -226,8 +226,8 @@ public final class SayoriGuard {
         for (int i = 0; i < BURST_SIZE; i++) {
             double angle = i * Math.PI / 4;
             double x = Math.cos(angle), z = Math.sin(angle);
-            level.sendParticles(ParticleTypes.CLOUD, sayori.getX() + .45 * x, sayori.getY() + .5,
-                sayori.getZ() + .45 * z, 0, .02 * x, .02, .02 * z, 1);
+            level.sendParticles(ParticleTypes.CLOUD, sayori.getX() + .675 * x, sayori.getY(.55),
+                sayori.getZ() + .675 * z, 0, .02 * x, .02, .02 * z, 1);
         }
     }
 

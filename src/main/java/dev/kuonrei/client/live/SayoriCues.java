@@ -48,7 +48,7 @@ public final class SayoriCues {
         if (!("八云".equals(name) && mob.tickCount%180==0) && !("八云啥实力".equals(name) && mob.poseState()==YakumoSayori.State.GUARD)) return;
         for (int i=0;i<8;i++) {
             double angle=i*Math.PI/4, x=Math.cos(angle),z=Math.sin(angle);
-            mob.level().addParticle(ParticleTypes.CLOUD,mob.getX()+x*.4,mob.getY()+.5,mob.getZ()+z*.4,x*.02,.018,z*.02);
+            mob.level().addParticle(ParticleTypes.CLOUD,mob.getX()+x*.6,mob.getY(.55),mob.getZ()+z*.6,x*.02,.018,z*.02);
         }
     }
     @SubscribeEvent public static void tooltip(ItemTooltipEvent event) {

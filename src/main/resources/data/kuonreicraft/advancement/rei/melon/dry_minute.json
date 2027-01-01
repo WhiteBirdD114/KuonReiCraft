@@ -1,0 +1,30 @@
+{
+  "parent": "kuonreicraft:rei/melon/admiral",
+  "display": {
+    "icon": {
+      "id": "kuonreicraft:dried_jellyfish_head",
+      "count": 1
+    },
+    "frame": "task",
+    "hidden": true,
+    "show_toast": true,
+    "announce_to_chat": false,
+    "title": {
+      "translate": "advancements.kuonreicraft.melon.dry_minute.title"
+    },
+    "description": {
+      "translate": "advancements.kuonreicraft.melon.dry_minute.description"
+    }
+  },
+  "criteria": {
+    "trigger": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "trigger"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

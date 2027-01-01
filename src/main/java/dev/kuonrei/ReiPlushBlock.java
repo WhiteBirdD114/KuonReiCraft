@@ -12,6 +12,7 @@ import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.RenderShape;
+import static dev.kuonrei.PlushContent.*;
 import static net.minecraft.world.level.block.state.properties.BlockStateProperties.POWERED;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -38,7 +39,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 public final class ReiPlushBlock extends HorizontalDirectionalBlock implements EntityBlock {
     // Carry On's default settings recognise block entities. No ticking or stored inventory.
-    // Bit 0 = removed hat, bits 1..2 = pose, remaining bits = dye id + 1.
+    // The low byte keeps the legacy beret flag, low pose bits and dye id + 1.
+    // Cosmetic hats are independent of beret ownership; neither hats nor props hold items.
     // Zero (old saves and crafted items) always means the original, fully dressed plush.
     public static final class PlushEntity extends BlockEntity {
         int outfit;
@@ -47,8 +49,9 @@ public final class ReiPlushBlock extends HorizontalDirectionalBlock implements E
 
         public PlushEntity(BlockPos pos, BlockState state) { super(KuonReiMod.PLUSH_ENTITY.get(),pos,state); }
         boolean bare() { return (outfit & 1) != 0; }
-        int pose() { return (outfit >> 1) & 3; }
-        int dye() { return (outfit >> 3) - 1; }
+        int pose() { return PlushContent.pose(outfit); }
+        int hat() { return PlushContent.hat(outfit); }
+        int dye() { return ((outfit & DYE_MASK) >> 3) - 1; }
 
         @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
             super.saveAdditional(tag, registries);
@@ -57,7 +60,7 @@ public final class ReiPlushBlock extends HorizontalDirectionalBlock implements E
         }
         @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
             super.loadAdditional(tag, registries);
-            outfit = Math.clamp(tag.getInt("Outfit"), 0, 135);
+            outfit = normalize(tag.getInt("Outfit"));
             name = tag.contains("CustomName") ? parseCustomNameSafe(tag.getString("CustomName"), registries) : null;
         }
         @Override protected void collectImplicitComponents(DataComponentMap.Builder builder) {
@@ -67,7 +70,7 @@ public final class ReiPlushBlock extends HorizontalDirectionalBlock implements E
         }
         @Override protected void applyImplicitComponents(DataComponentInput input) {
             super.applyImplicitComponents(input);
-            outfit = Math.clamp(input.getOrDefault(PlushContent.OUTFIT.get(), 0), 0, 135);
+            outfit = normalize(input.getOrDefault(PlushContent.OUTFIT.get(), 0));
             name = input.get(DataComponents.CUSTOM_NAME);
         }
         @Override public void removeComponentsFromTag(CompoundTag tag) {
@@ -117,30 +120,47 @@ public final class ReiPlushBlock extends HorizontalDirectionalBlock implements E
     }
 
     private static int prop(ItemStack stack) {
-        if (BurgerItem.isBurger(stack)) return 1;
-        if (stack.is(Items.MELON_SLICE)) return 2;
+        if (BurgerItem.isBurger(stack)) return BURGER;
+        if (stack.is(Items.MELON_SLICE)) return WATERMELON_SLICE;
+        if (stack.is(MelonContent.SODA.get())) return SODA;
+        if (MelonFarm.isFruit(stack)) return MUSKMELON;
+        if (MelonFarm.isSlice(stack)) return MUSKMELON_SLICE;
         return stack.is(Items.BOOK) || stack.is(Items.WRITABLE_BOOK) || stack.is(Items.WRITTEN_BOOK)
-            || stack.is(Items.ENCHANTED_BOOK) ? 3 : 0;
+            || stack.is(Items.ENCHANTED_BOOK) ? BOOK : EMPTY;
+    }
+    private static int cosmeticHat(ItemStack stack) {
+        if (stack.is(HajiMelon.FRUIT.get())) return HAJI_HAT;
+        if (stack.is(MelonContent.BOX.get())) return JELLYFISH_HAT;
+        return ORIGINAL_HAT;
     }
     private static boolean accessory(ItemStack stack) {
         return stack.is(Items.SHEARS) || stack.is(PlushContent.BERET.get()) || stack.getItem() instanceof DyeItem
-            || (stack.is(Items.NAME_TAG) && stack.has(DataComponents.CUSTOM_NAME)) || prop(stack)!=0;
+            || (stack.is(Items.NAME_TAG) && stack.has(DataComponents.CUSTOM_NAME))
+            || cosmeticHat(stack) != ORIGINAL_HAT || prop(stack) != EMPTY;
     }
     @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                                         Player player, InteractionHand hand, BlockHitResult hit) {
         if (!(level.getBlockEntity(pos) instanceof PlushEntity plush) || !player.mayBuild())
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         boolean shear = stack.is(Items.SHEARS);
+        boolean removeBeret = false;
         boolean consume = false;
+        int hat = cosmeticHat(stack);
         int next = plush.outfit;
         Component name = plush.name;
         if (shear) {
-            next |= 1;
+            if (plush.hat() != ORIGINAL_HAT) next = withHat(next, ORIGINAL_HAT);
+            else if (!plush.bare()) {
+                next |= 1;
+                removeBeret = true;
+            }
         } else if (stack.is(PlushContent.BERET.get())) {
-            next &= ~1;
-            consume = true;
+            next = withHat(next, ORIGINAL_HAT) & ~1;
+            consume = plush.bare();
+        } else if (hat != ORIGINAL_HAT) {
+            next = withHat(next, hat == plush.hat() ? ORIGINAL_HAT : hat);
         } else if (stack.getItem() instanceof DyeItem dye) {
-            next = (next & 7) | ((dye.getDyeColor().getId() + 1) << 3);
+            next = (next & ~DYE_MASK) | ((dye.getDyeColor().getId() + 1) << 3);
             consume = true;
         } else if (stack.is(Items.NAME_TAG) && stack.has(DataComponents.CUSTOM_NAME)) {
             name = stack.get(DataComponents.CUSTOM_NAME);
@@ -148,19 +168,19 @@ public final class ReiPlushBlock extends HorizontalDirectionalBlock implements E
         } else {
             // Props are visual only; neither accept nor produce a real stack.
             int pose = prop(stack);
-            if (pose == 0) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-            next = (next & ~6) | (pose == plush.pose() ? 0 : pose << 1);
+            if (pose == EMPTY) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            next = withPose(next, pose == plush.pose() ? EMPTY : pose);
         }
         if (!level.isClientSide && (next != plush.outfit || !java.util.Objects.equals(name, plush.name))) {
             plush.outfit = next;
             plush.name = name;
             plush.setChanged();
             level.sendBlockUpdated(pos, state, state, UPDATE_CLIENTS);
-            if (shear) {
+            if (removeBeret) {
                 stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
                 player.getInventory().placeItemBackInInventory(new ItemStack(PlushContent.BERET.get()));
             } else if (consume) stack.consume(1, player);
-            level.playSound(null, pos, shear ? SoundEvents.SHEEP_SHEAR : SoundEvents.WOOL_HIT,
+            level.playSound(null, pos, removeBeret ? SoundEvents.SHEEP_SHEAR : SoundEvents.WOOL_HIT,
                 SoundSource.BLOCKS, .5f, 1.15f);
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);

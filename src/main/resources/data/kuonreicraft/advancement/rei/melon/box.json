@@ -1,0 +1,30 @@
+{
+  "parent": "kuonreicraft:rei/melon/gift",
+  "display": {
+    "icon": {
+      "id": "kuonreicraft:jellyfish_box",
+      "count": 1
+    },
+    "frame": "task",
+    "hidden": true,
+    "show_toast": true,
+    "announce_to_chat": false,
+    "title": {
+      "translate": "advancements.kuonreicraft.melon.box.title"
+    },
+    "description": {
+      "translate": "advancements.kuonreicraft.melon.box.description"
+    }
+  },
+  "criteria": {
+    "trigger": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "trigger"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

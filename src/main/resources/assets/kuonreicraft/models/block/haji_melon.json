@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "kuonreicraft:block/muskmelon_side",
+    "north": "kuonreicraft:block/muskmelon_side",
+    "west": "kuonreicraft:block/muskmelon_side",
+    "east": "kuonreicraft:block/muskmelon_side",
+    "south": "kuonreicraft:block/haji_melon_front",
+    "up": "kuonreicraft:block/muskmelon_top",
+    "down": "kuonreicraft:block/muskmelon_bottom"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "parent": "kuonreicraft:rei/melon/feed",
+  "display": {
+    "icon": {
+      "id": "kuonreicraft:haji_melon",
+      "count": 1
+    },
+    "frame": "task",
+    "hidden": true,
+    "show_toast": true,
+    "announce_to_chat": false,
+    "title": {
+      "translate": "advancements.kuonreicraft.melon.haji.title"
+    },
+    "description": {
+      "translate": "advancements.kuonreicraft.melon.haji.description"
+    }
+  },
+  "criteria": {
+    "trigger": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "kuonreicraft:haji_melon"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "trigger"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

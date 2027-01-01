@@ -50,21 +50,27 @@ final class ReiPigAccessories extends RenderLayer<ReiPig, ReiModel> {
                        float stride, float speed, float partialTick, float time, float yaw, float pitch) {
         if (pig.isInvisible()) return;
         boolean birthday = pig.birthday();
+        boolean melon = pig.melonActive();
         var name = pig.getCustomName();
         boolean named00 = name != null && name.getString().equals("00");
-        if (!birthday && !named00) return;
+        if (!birthday && !named00 && !melon) return;
 
-        var vertices = buffers.getBuffer(RenderType.entityCutout(TEXTURE));
         int overlay = LivingEntityRenderer.getOverlayCoords(pig, 0);
         pose.pushPose();
         getParentModel().applyHeadTransform(pose);
-        if (birthday) hat.render(pose, vertices, light, overlay);
+        if (birthday) hat.render(pose, buffers.getBuffer(RenderType.entityCutout(TEXTURE)), light, overlay);
+        float melonSize = 4.25f;
+        if (melon) {
+            // Keep the entire birthday hat and place the melon just above its pompom.
+            MelonHat.render(pose, buffers, light, overlay, 0, (birthday ? -15.9f : -6.05f) / 16f,
+                -1.5f / 16f, melonSize / 16f);
+        }
         if (named00) {
-            // Stack above the pompom when both Easter eggs are active.
-            float hover = (birthday ? -19.1f : -10.1f) + .55f * Mth.sin(time * .19f);
+            // Preserve the original hover range, raised by one melon when present.
+            float hover = (birthday ? -19.1f : -10.1f) - (melon ? melonSize : 0) + .55f * Mth.sin(time * .19f);
             pose.translate(0, hover / 16f, -1.5f / 16f);
             pose.mulPose(Axis.YP.rotation(.29f * Mth.sin(time * .14f)));
-            infinity.render(pose, vertices, light, overlay);
+            infinity.render(pose, buffers.getBuffer(RenderType.entityCutout(TEXTURE)), light, overlay);
         }
         pose.popPose();
     }

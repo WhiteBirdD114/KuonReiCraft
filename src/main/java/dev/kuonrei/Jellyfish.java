@@ -1,21 +1,48 @@
 package dev.kuonrei;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Squid;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUtils;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** Keeps vanilla squid behavior, with underwater steering and bubbles instead of ink. */
 public final class Jellyfish extends Squid {
+    private static final EntityDataAccessor<Boolean> ADMIRAL = SynchedEntityData.defineId(Jellyfish.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> DRY = SynchedEntityData.defineId(Jellyfish.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> HAT = SynchedEntityData.defineId(Jellyfish.class, EntityDataSerializers.BOOLEAN);
+    private static final AttributeModifier ADMIRAL_HEALTH = new AttributeModifier(
+        ResourceLocation.fromNamespaceAndPath(KuonReiMod.ID, "admiral_health"), 24, AttributeModifier.Operation.ADD_VALUE);
+    private final AdmiralBehavior admiral = new AdmiralBehavior();
+    private boolean justNamed;
     private static final double SURFACE_MARGIN = 0.06;
     private static final double MAX_SWIM_SPEED = 0.32;
     private static final double EPSILON = 1.0e-6;
@@ -32,6 +59,119 @@ public final class Jellyfish extends Squid {
         return Squid.createAttributes().add(Attributes.MAX_HEALTH, 6.0);
     }
 
+    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(ADMIRAL, false);
+        builder.define(DRY, false);
+        builder.define(HAT, false);
+    }
+
+    public boolean isAdmiral() { return entityData.get(ADMIRAL); }
+    public boolean isDryAdmiral() { return isAdmiral() && entityData.get(DRY); }
+    public boolean hasMelonHat() { return !isAdmiral() && entityData.get(HAT); }
+
+    @Override public void setCustomName(Component name) {
+        super.setCustomName(name);
+        if (level().isClientSide) return;
+        boolean active = name != null && switch (name.getString().strip()) {
+            case "DriedJellyfish", "干水母", "海蜇老大", "海蜇老板" -> true;
+            default -> false;
+        };
+        justNamed = active;
+        if (active == isAdmiral()) return;
+        entityData.set(ADMIRAL, active);
+        entityData.set(DRY, active && !isInWaterOrBubble());
+        var max = getAttribute(Attributes.MAX_HEALTH);
+        if (active) {
+            // Entity.load sets CustomName before reading Health. Rebuild the bonus rather than saving it twice.
+            max.addOrUpdateTransientModifier(ADMIRAL_HEALTH);
+            if (isAlive()) setHealth(getMaxHealth());
+            setPersistenceRequired();
+        } else {
+            max.removeModifier(ADMIRAL_HEALTH);
+            setHealth(Math.min(getHealth(), getMaxHealth()));
+            admiral.stop();
+        }
+    }
+
+    // Mob.interact handles name tags before mobInteract, then emits this event with the actual user.
+    @Override public void gameEvent(Holder<GameEvent> event, Entity source) {
+        if (justNamed && event == GameEvent.ENTITY_INTERACT && source instanceof ServerPlayer player) {
+            justNamed = false;
+            MelonProgress.award(player, "name_admiral");
+        }
+        super.gameEvent(event, source);
+    }
+
+    @Override public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (entityData.get(HAT)) tag.putBoolean("MelonHat", true);
+        admiral.save(tag);
+    }
+
+    @Override public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        justNamed = false;
+        entityData.set(HAT, tag.getBoolean("MelonHat"));
+        admiral.load(tag);
+        if (isAdmiral() || hasMelonHat()) setPersistenceRequired();
+    }
+
+    @Override public boolean canAttack(LivingEntity target) {
+        return !isAdmiral() && super.canAttack(target);
+    }
+
+    @Override protected void handleAirSupply(int air) {
+        if (isAdmiral()) setAirSupply(getMaxAirSupply());
+        else super.handleAirSupply(air);
+    }
+
+    @Override public void tick() {
+        justNamed = false;
+        super.tick();
+        if (isAdmiral() && isAlive() && level() instanceof ServerLevel world) {
+            entityData.set(DRY, !isInWaterOrBubble());
+            admiral.tick(this, world);
+        }
+    }
+
+    public static void observeMeal(ReiPig pig) {
+        if (!(pig.level() instanceof ServerLevel world) || !pig.isAlive()) return;
+        for (Jellyfish jelly : world.getEntitiesOfClass(Jellyfish.class, pig.getBoundingBox().inflate(8),
+                j -> j.isAlive() && j.isAdmiral() && j.distanceToSqr(pig) <= 64 && j.hasLineOfSight(pig))) {
+            jelly.observeEating(pig, world);
+        }
+    }
+
+    private void observeEating(ReiPig pig, ServerLevel world) {
+        if (admiral.watchMeal(this, pig, world)) SayoriFeedback.bubble(this, "self_use");
+    }
+
+    @Override protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        justNamed = false;
+        ItemStack stack = player.getItemInHand(hand);
+        if (!isAdmiral() && !hasMelonHat() && MelonFarm.isSlice(stack)) {
+            if (level() instanceof ServerLevel world) {
+                stack.consume(1, player);
+                entityData.set(HAT, true);
+                setPersistenceRequired();
+                playSound(SoundEvents.GENERIC_EAT, .7f, 1.3f);
+                world.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY(1), getZ(), 5, .22, .16, .22, .02);
+            }
+        } else if (isAdmiral() && stack.is(MelonContent.SODA.get())) {
+            if (level() instanceof ServerLevel world && getHealth() < getMaxHealth() && admiral.drink(world.getGameTime())) {
+                if (!player.hasInfiniteMaterials()) player.setItemInHand(hand,
+                    ItemUtils.createFilledResult(stack, player, new ItemStack(Items.GLASS_BOTTLE)));
+                heal(8);
+                playSound(SoundEvents.GENERIC_DRINK, .8f, 1.15f);
+                world.sendParticles(ParticleTypes.HEART, getX(), getY(1), getZ(), 3, .2, .1, .2, .02);
+            }
+        } else if (isAdmiral() && stack.is(Items.EMERALD)) {
+            if (player instanceof ServerPlayer sp && !sp.isFakePlayer() && !sp.isSpectator()) admiral.gift(this, sp, stack);
+        } else return super.mobInteract(player, hand);
+        return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
     @Override
     protected ParticleOptions getInkParticle() {
         return ParticleTypes.BUBBLE;
@@ -39,11 +179,16 @@ public final class Jellyfish extends Squid {
 
     @Override
     public void travel(Vec3 input) {
-        // Correct the squid's queued velocity just before vanilla applies it, never on land.
+        // Squid.aiStep overwrites velocity after travel, so steer just before the actual move.
         if (!level().isClientSide && isAlive() && !isNoAi() && isInWaterOrBubble()) {
-            setDeltaMovement(steerInWater(getDeltaMovement()));
+            Vec3 wanted = isAdmiral() ? admiral.steer(this, getDeltaMovement()) : getDeltaMovement();
+            setDeltaMovement(steerInWater(wanted));
         } else {
             bankTurnTicks = 0;
+            if (!level().isClientSide && isAlive() && isAdmiral() && !isInWaterOrBubble()) {
+                resetFallDistance();
+                setDeltaMovement(isNoAi() ? Vec3.ZERO : admiral.hover(this));
+            }
         }
         super.travel(input);
     }

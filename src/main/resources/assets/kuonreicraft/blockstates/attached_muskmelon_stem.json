@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=west": {
+      "model": "kuonreicraft:block/attached_muskmelon_stem"
+    },
+    "facing=north": {
+      "model": "kuonreicraft:block/attached_muskmelon_stem",
+      "y": 90
+    },
+    "facing=east": {
+      "model": "kuonreicraft:block/attached_muskmelon_stem",
+      "y": 180
+    },
+    "facing=south": {
+      "model": "kuonreicraft:block/attached_muskmelon_stem",
+      "y": 270
+    }
+  }
+}

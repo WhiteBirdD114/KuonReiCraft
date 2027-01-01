@@ -1,0 +1,17 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "kuonreicraft:local_muskmelon"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "kuonreicraft:muskmelon_slice"
+    }
+  ],
+  "result": {
+    "id": "kuonreicraft:muskmelon_seeds"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "parent": "kuonreicraft:rei/root",
+  "display": {
+    "icon": {
+      "id": "kuonreicraft:muskmelon_soda",
+      "count": 1
+    },
+    "frame": "task",
+    "hidden": true,
+    "show_toast": true,
+    "announce_to_chat": false,
+    "title": {
+      "translate": "advancements.kuonreicraft.melon.feed.title"
+    },
+    "description": {
+      "translate": "advancements.kuonreicraft.melon.feed.description"
+    }
+  },
+  "criteria": {
+    "trigger": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "trigger"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

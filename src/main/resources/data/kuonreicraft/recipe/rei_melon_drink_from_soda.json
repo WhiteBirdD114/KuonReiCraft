@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "kuonreicraft:muskmelon_soda"
+    },
+    {
+      "item": "kuonreicraft:awkward_ball"
+    }
+  ],
+  "result": {
+    "id": "kuonreicraft:rei_melon_drink",
+    "count": 1
+  }
+}

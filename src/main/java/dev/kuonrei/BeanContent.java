@@ -96,28 +96,38 @@ public final class BeanContent {
     private static final class BeanLauncher extends Item {
         private static final int USE_TICKS = 72_000;
         private static final int SHOT_INTERVAL = 4;
+        // The rate limit belongs to the player, not a stack or a press/release cycle.
+        private final java.util.Map<Player,Long> nextShot = new java.util.WeakHashMap<>();
 
         private BeanLauncher(Properties properties) { super(properties); }
 
         @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
             ItemStack launcher = player.getItemInHand(hand);
+            if (player.isSpectator() || player.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(launcher);
             if (isEightShot(launcher)) return volley(level,player,hand,launcher);
             if (!player.hasInfiniteMaterials() && findAmmo(player).isEmpty()) {
                 SayoriFeedback.action(player,"empty");
                 return InteractionResultHolder.fail(launcher);
             }
             player.startUsingItem(hand);
+            // Fire on the press, not when the button is released. Respect canceled use events.
+            if (level instanceof ServerLevel server && player.isUsingItem() && player.getUsedItemHand()==hand)
+                fire(server,player,launcher);
             return InteractionResultHolder.consume(launcher);
         }
 
         @Override public int getUseDuration(ItemStack stack, LivingEntity user) { return USE_TICKS; }
-        @Override public UseAnim getUseAnimation(ItemStack stack) { return UseAnim.BOW; }
+        @Override public UseAnim getUseAnimation(ItemStack stack) { return UseAnim.NONE; }
 
 
         @Override public void onUseTick(Level level, LivingEntity user, ItemStack launcher, int remaining) {
             if (!(level instanceof ServerLevel server) || !(user instanceof Player player) || player.isSpectator()) return;
-            // The first shot is on the fourth use tick. Releasing and re-pressing cannot speed it up.
-            if ((USE_TICKS - remaining + 1) % SHOT_INTERVAL != 0) return;
+            fire(server,player,launcher);
+        }
+
+        private void fire(ServerLevel server, Player player, ItemStack launcher) {
+            long now=server.getGameTime();
+            if (now<nextShot.getOrDefault(player,Long.MIN_VALUE) || player.getCooldowns().isOnCooldown(this)) return;
 
             boolean infinite = player.hasInfiniteMaterials();
             ItemStack ammo = findAmmo(player);
@@ -133,6 +143,7 @@ public final class BeanContent {
             ball.setItem(ammo);
             ball.shootFromRotation(player, player.getXRot(), player.getYRot(), 0, 1.75f, 1);
             if (!server.addFreshEntity(ball)) return;
+            nextShot.put(player,now+SHOT_INTERVAL);
 
             server.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.SNOWBALL_THROW,
                 SoundSource.PLAYERS, 0.45f, 0.82f + server.getRandom().nextFloat() * 0.18f);
@@ -141,6 +152,7 @@ public final class BeanContent {
                 ammo.shrink(1);
                 player.getInventory().setChanged();
                 launcher.hurtAndBreak(1, player, LivingEntity.getSlotForHand(player.getUsedItemHand()));
+                if (launcher.isEmpty()) player.stopUsingItem();
             }
         }
 

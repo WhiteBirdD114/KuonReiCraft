@@ -28,8 +28,8 @@ public final class SayoriContent {
     private SayoriContent() {}
     public static final DeferredHolder<EntityType<?>, EntityType<YakumoSayori>> SAYORI =
         KuonReiMod.TYPES.register("yakumo_sayori", () -> EntityType.Builder
-            .<YakumoSayori>of(YakumoSayori::new, MobCategory.CREATURE).sized(.54f, .9f)
-            .eyeHeight(.64f).clientTrackingRange(8).build(KuonReiMod.ID + ":yakumo_sayori"));
+            .<YakumoSayori>of(YakumoSayori::new, MobCategory.CREATURE).sized(YakumoSayori.BODY_WIDTH, YakumoSayori.MODEL_HEIGHT)
+            .eyeHeight(YakumoSayori.EYE_HEIGHT).clientTrackingRange(8).build(KuonReiMod.ID + ":yakumo_sayori"));
     public static final DeferredItem<DeferredSpawnEggItem> EGG = KuonReiMod.ITEMS.register("yakumo_sayori_spawn_egg",
         () -> new DeferredSpawnEggItem(SAYORI, 0xfff5ef, 0xad2547, new Item.Properties()));
     public static final DeferredItem<Item> MANUSCRIPT = KuonReiMod.ITEMS.registerSimpleItem("yakumo_shashili_manuscript");

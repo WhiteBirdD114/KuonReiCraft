@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "fruit": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "kuonreicraft:haji_melon"
+          }
+        ]
+      }
+    },
+    "recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "kuonreicraft:haji_hood"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "fruit",
+      "recipe"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "kuonreicraft:haji_hood"
+    ]
+  }
+}

@@ -25,11 +25,12 @@ public final class GameplayHints {
     private static final WeakHashMap<Entity,Caption> CAPTIONS=new WeakHashMap<>();
     private static int priority,until;
     @SubscribeEvent public static void setup(FMLClientSetupEvent event){
-        event.enqueueWork(()->SayoriFeedback.listen(GameplayHints::receive));
+        event.enqueueWork(()->{SayoriFeedback.listen(GameplayHints::receive);ReiMeter.listen(MeterArrow::accept);});
     }
     @SubscribeEvent public static void disconnect(ClientPlayerNetworkEvent.LoggingOut event){
-        CAPTIONS.clear();priority=until=0;
+        CAPTIONS.clear();priority=until=0;MeterArrow.reset();
     }
+    static boolean busy(int now){return now<until;}
     private static void receive(SayoriFeedback.Cue cue){
         var mc=Minecraft.getInstance();var settings=HintSettingsScreen.settings();
         if(mc.level==null || mc.player==null || mc.options.hideGui)return;

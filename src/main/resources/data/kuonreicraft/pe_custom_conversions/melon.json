@@ -1,0 +1,150 @@
+{
+  "values": {
+    "conversion": [
+      {
+        "output": {
+          "type": "projecte:item",
+          "id": "kuonreicraft:muskmelon"
+        },
+        "ingredients": [
+          {
+            "type": "projecte:fake",
+            "description": "kuonreicraft_unpriced"
+          }
+        ]
+      },
+      {
+        "output": {
+          "type": "projecte:item",
+          "id": "kuonreicraft:muskmelon_seeds"
+        },
+        "ingredients": [
+          {
+            "type": "projecte:fake",
+            "description": "kuonreicraft_unpriced"
+          }
+        ]
+      },
+      {
+        "output": {
+          "type": "projecte:item",
+          "id": "kuonreicraft:muskmelon_slice"
+        },
+        "ingredients": [
+          {
+            "type": "projecte:fake",
+            "description": "kuonreicraft_unpriced"
+          }
+        ]
+      },
+      {
+        "output": {
+          "type": "projecte:item",
+          "id": "kuonreicraft:haji_melon"
+        },
+        "ingredients": [
+          {
+            "type": "projecte:fake",
+            "description": "kuonreicraft_unpriced"
+          }
+        ]
+      },
+      {
+        "output": {
+          "type": "projecte:item",
+          "id": "kuonreicraft:haji_hood"
+        },
+        "ingredients": [
+          {
+            "type": "projecte:fake",
+            "description": "kuonreicraft_unpriced"
+          }
+        ]
+      },
+      {
+        "output": {
+          "type": "projecte:item",
+          "id": "kuonreicraft:muskmelon_soda"
+        },
+        "ingredients": [
+          {
+            "type": "projecte:fake",
+            "description": "kuonreicraft_unpriced"
+          }
+        ]
+      },
+      {
+        "output": {
+          "type": "projecte:item",
+          "id": "kuonreicraft:rei_melon_drink"
+        },
+        "ingredients": [
+          {
+            "type": "projecte:fake",
+            "description": "kuonreicraft_unpriced"
+          }
+        ]
+      },
+      {
+        "output": {
+          "type": "projecte:item",
+          "id": "kuonreicraft:haji_slush"
+        },
+        "ingredients": [
+          {
+            "type": "projecte:fake",
+            "description": "kuonreicraft_unpriced"
+          }
+        ]
+      },
+      {
+        "output": {
+          "type": "projecte:item",
+          "id": "kuonreicraft:jellyfish_box"
+        },
+        "ingredients": [
+          {
+            "type": "projecte:fake",
+            "description": "kuonreicraft_unpriced"
+          }
+        ]
+      },
+      {
+        "output": {
+          "type": "projecte:item",
+          "id": "kuonreicraft:melon_jellyfish_jelly"
+        },
+        "ingredients": [
+          {
+            "type": "projecte:fake",
+            "description": "kuonreicraft_unpriced"
+          }
+        ]
+      },
+      {
+        "output": {
+          "type": "projecte:item",
+          "id": "kuonreicraft:melon_jellyfish_salad"
+        },
+        "ingredients": [
+          {
+            "type": "projecte:fake",
+            "description": "kuonreicraft_unpriced"
+          }
+        ]
+      },
+      {
+        "output": {
+          "type": "projecte:item",
+          "id": "kuonreicraft:muskmelon_pie"
+        },
+        "ingredients": [
+          {
+            "type": "projecte:fake",
+            "description": "kuonreicraft_unpriced"
+          }
+        ]
+      }
+    ]
+  }
+}

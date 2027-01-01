@@ -18,7 +18,8 @@
         "fallback": "Rei Survival Guide"
       },
       "minecraft:custom_data": {
-        "kuonreicraft:survival_guide": true
+        "kuonreicraft:survival_guide": true,
+        "kuonreicraft:guide_revision": 2
       },
       "minecraft:written_book_content": {
         "title": "澪拒离生存指南",
@@ -112,13 +113,24 @@
               },
               "\n",
               {
+                "translate": "book.kuonreicraft.survival_guide.chapter.melon",
+                "fallback": "Melon Piggy",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "26"
+                }
+              },
+              "\n",
+              {
                 "translate": "book.kuonreicraft.survival_guide.chapter.settings",
                 "fallback": "Streams & Sound",
                 "color": "dark_blue",
                 "underlined": true,
                 "clickEvent": {
                   "action": "change_page",
-                  "value": "26"
+                  "value": "30"
                 }
               }
             ]
@@ -134,7 +146,7 @@
               "\n",
               {
                 "translate": "book.kuonreicraft.survival_guide.page.pig.1",
-                "fallback": "Rei Pigs spawn in all three dimensions. Lure with melon slices, cocoa beans, wheat seeds, wet or dried jellyfish, or burgers. Feed two adults one each to breed. These foods also help piglets grow."
+                "fallback": "Rei Pigs spawn in all three dimensions. Lure with melon slices, cocoa beans, wheat seeds, wet or dried jellyfish, or burgers. Feed both adults: 1 piglet, up to 2 with litter mods. Feed young to speed growth."
               },
               "\n\n",
               {
@@ -186,7 +198,7 @@
               "\n",
               {
                 "translate": "book.kuonreicraft.survival_guide.page.pig.3",
-                "fallback": "Rangefinder: compass in center, iron above and below, redstone to either side. Hold to scan every 4s, or right-click to scan now. Finds only loaded Rei Pigs in your dimension. Pork Feast Soup scares them."
+                "fallback": "Meter: compass in center, iron above and below, redstone on both sides. Add a Rei Pig Fragment at top left. Hold for live tracking. Follow the arrow. Only loaded pigs in this dimension."
               },
               "\n\n",
               {
@@ -733,6 +745,110 @@
               {
                 "translate": "book.kuonreicraft.survival_guide.page.cooking.7",
                 "fallback": "Hunger & effects:\nPork soup: 12, Regen I 5s.\nSalad: 9, no effect.\nMushroom soup: 10, Water Breathing I 15s.\nStir-fry: 10, Speed I 15s.\nEach gives back 1 bowl.\nRei Burger: 12, no bowl."
+              },
+              "\n\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.contents.back",
+                "fallback": "Back to Contents",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "1"
+                }
+              }
+            ]
+          },
+          {
+            "text": "",
+            "extra": [
+              {
+                "translate": "book.kuonreicraft.survival_guide.chapter.melon",
+                "fallback": "Melon Piggy",
+                "bold": true
+              },
+              "\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.page.melon.1",
+                "fallback": "Look in plains, sunflower plains or flower forests. Craft seeds from slices. Plant on farmland beside grass or dirt. Fruits Delight or Delightful melons can take their place."
+              },
+              "\n\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.contents.back",
+                "fallback": "Back to Contents",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "1"
+                }
+              }
+            ]
+          },
+          {
+            "text": "",
+            "extra": [
+              {
+                "translate": "book.kuonreicraft.survival_guide.chapter.melon",
+                "fallback": "Melon Piggy",
+                "bold": true
+              },
+              "\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.page.melon.2",
+                "fallback": "Feed a melon slice for a 1 in 4 chance of a five-minute melon hat. Use a bean on a whole melon for a 1 in 4 chance of a Haji Melon. Its hood halves the weapon alert range."
+              },
+              "\n\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.contents.back",
+                "fallback": "Back to Contents",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "1"
+                }
+              }
+            ]
+          },
+          {
+            "text": "",
+            "extra": [
+              {
+                "translate": "book.kuonreicraft.survival_guide.chapter.melon",
+                "fallback": "Melon Piggy",
+                "bold": true
+              },
+              "\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.page.melon.3",
+                "fallback": "Use two slices, sugar and a bottle for soda. Add glow berries for fizz. Haji Melon, ice, sugar and a bottle make slush. Try a melon, soda or mystery box on your plush."
+              },
+              "\n\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.contents.back",
+                "fallback": "Back to Contents",
+                "color": "dark_blue",
+                "underlined": true,
+                "clickEvent": {
+                  "action": "change_page",
+                  "value": "1"
+                }
+              }
+            ]
+          },
+          {
+            "text": "",
+            "extra": [
+              {
+                "translate": "book.kuonreicraft.survival_guide.chapter.melon",
+                "fallback": "Melon Piggy",
+                "bold": true
+              },
+              "\n",
+              {
+                "translate": "book.kuonreicraft.survival_guide.page.melon.4",
+                "fallback": "Jellyfish can wear melon hats. Name one DriedJellyfish and see what happens on land. Soda heals it. Offer an emerald for a little gift once per minute."
               },
               "\n\n",
               {

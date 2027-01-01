@@ -48,6 +48,12 @@ final class SayoriMesh {
                     }
                     parts[bone.ordinal()] = new Part(x,y,z,boxes);
                 }
+                // A shut eye has no visible iris but still needs a moving pivot.
+                Part head=parts[Bone.HEAD.ordinal()];
+                for (Bone layer : new Bone[]{Bone.EYES,Bone.LIDS}) {
+                    if (parts[layer.ordinal()]==null)
+                        parts[layer.ordinal()]=new Part(head.x,head.y,head.z,new Box[0]);
+                }
                 poses.put(state,parts);
             }
             if (poses.size()!=State.values().length) throw new IOException("Missing Sayori pose");
@@ -58,35 +64,83 @@ final class SayoriMesh {
 
     Part part(State state, Bone bone) { return poses.get(state)[bone.ordinal()]; }
 
+    // Only interrupted transitions need a snapshot. Normal playback uses the baked poses directly.
+    Part freeze(Part from, Part to, float t) {
+        if (from==to || t<=0) return from;
+        if (t>=1) return to;
+        var boxes=new java.util.ArrayList<Box>();
+        int i=0,j=0;
+        while ((from!=null && i<from.boxes.length) || (to!=null && j<to.boxes.length)) {
+            Box a=from!=null && i<from.boxes.length ? from.boxes[i] : null;
+            Box b=to!=null && j<to.boxes.length ? to.boxes[j] : null;
+            if (b==null || (a!=null && a.id<b.id)) {
+                fade(boxes,a,1-t,from,to);i++;
+            } else if (a==null || b.id<a.id) {
+                fade(boxes,b,t,to,from);j++;
+            } else {
+                float[] points=new float[33];
+                for (int k=0;k<points.length;k++) points[k]=Mth.lerp(t,a.points[k],b.points[k]);
+                for (int k=24;k<33;k+=3) {
+                    Vector3f normal=scratch[8].set(points[k],points[k+1],points[k+2]);
+                    if (normal.lengthSquared()<1e-6f) normal.set(b.points[k],b.points[k+1],b.points[k+2]);
+                    else normal.normalize();
+                    points[k]=normal.x;points[k+1]=normal.y;points[k+2]=normal.z;
+                }
+                boxes.add(new Box(a.id,ARGB32.lerp(t,a.color,b.color),points));i++;j++;
+            }
+        }
+        Part p=from==null ? to : from, q=to==null ? from : to;
+        return new Part(Mth.lerp(t,p.x,q.x),Mth.lerp(t,p.y,q.y),Mth.lerp(t,p.z,q.z),boxes.toArray(Box[]::new));
+    }
+
+    private static void fade(java.util.List<Box> boxes,Box box,float amount,Part origin,Part destination) {
+        int color=ARGB32.multiply(box.color,ARGB32.color((int)(255*amount),0xffffff));
+        if (ARGB32.alpha(color)==0) return;
+        float[] points=box.points;
+        if (destination!=null) {
+            points=points.clone();
+            for(int k=0;k<24;k+=3) {
+                points[k]+=(destination.x-origin.x)*(1-amount);
+                points[k+1]+=(destination.y-origin.y)*(1-amount);
+                points[k+2]+=(destination.z-origin.z)*(1-amount);
+            }
+        }
+        boxes.add(new Box(box.id,color,points));
+    }
+
     // Merge sorted semantic box IDs only during transitions. Unique costume pieces fade
     // in/out rather than stretching unrelated geometry between two different rigs.
     void draw(PoseStack.Pose pose, VertexConsumer out, int light, int overlay, int tint,
               Part from, Part to, float t, boolean redWing) {
         if (from==to) {
-            for (Box box : to.boxes) emit(pose,out,light,overlay,tint,box,box,1,redWing);
+            for (Box box : to.boxes) emit(pose,out,light,overlay,tint,box,box,1,redWing,0,0,0);
             return;
         }
         int i=0, j=0;
         int fadeOut=ARGB32.multiply(tint,ARGB32.color((int)(255*(1-t)),0xffffff));
         int fadeIn=ARGB32.multiply(tint,ARGB32.color((int)(255*t),0xffffff));
+        // Unmatched details (e.g. closed eyes) travel with their bone while fading.
+        float dx=from==null || to==null ? 0 : to.x-from.x;
+        float dy=from==null || to==null ? 0 : to.y-from.y;
+        float dz=from==null || to==null ? 0 : to.z-from.z;
         while ((from!=null && i<from.boxes.length) || (to!=null && j<to.boxes.length)) {
             Box a = from!=null && i<from.boxes.length ? from.boxes[i] : null;
             Box b = to!=null && j<to.boxes.length ? to.boxes[j] : null;
             if (b==null || (a!=null && a.id<b.id)) {
-                emit(pose,out,light,overlay,fadeOut,a,a,1,redWing);
+                emit(pose,out,light,overlay,fadeOut,a,a,1,redWing,dx*t,dy*t,dz*t);
                 i++;
             } else if (a==null || b.id<a.id) {
-                emit(pose,out,light,overlay,fadeIn,b,b,1,redWing);
+                emit(pose,out,light,overlay,fadeIn,b,b,1,redWing,dx*(t-1),dy*(t-1),dz*(t-1));
                 j++;
             } else {
-                emit(pose,out,light,overlay,tint,a,b,t,redWing);
+                emit(pose,out,light,overlay,tint,a,b,t,redWing,0,0,0);
                 i++; j++;
             }
         }
     }
 
     private void emit(PoseStack.Pose pose, VertexConsumer out, int light, int overlay, int tint,
-                      Box a, Box b, float t, boolean redWing) {
+                      Box a, Box b, float t, boolean redWing,float dx,float dy,float dz) {
         int color = a==b ? a.color : ARGB32.lerp(t,a.color,b.color);
         if (redWing) color = ARGB32.lerp(.64f,color,ARGB32.color(ARGB32.alpha(color),0xff8791));
         if (tint!=-1) color = ARGB32.multiply(tint,color);
@@ -101,7 +155,7 @@ final class SayoriMesh {
                     else v.normalize();
                 }
             }
-            if (i<8) v.mulPosition(pose.pose());
+            if (i<8) v.add(dx,dy,dz).mulPosition(pose.pose());
             else pose.transformNormal(v,v);
         }
         for (int face=0; face<6; face++) {

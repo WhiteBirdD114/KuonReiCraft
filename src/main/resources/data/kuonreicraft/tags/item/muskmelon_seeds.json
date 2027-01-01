@@ -1,0 +1,13 @@
+{
+  "values": [
+    "kuonreicraft:muskmelon_seeds",
+    {
+      "id": "fruitsdelight:hamimelon_seeds",
+      "required": false
+    },
+    {
+      "id": "delightful:cantaloupe_seeds",
+      "required": false
+    }
+  ]
+}

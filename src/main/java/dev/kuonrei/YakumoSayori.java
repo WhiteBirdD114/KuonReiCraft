@@ -1,6 +1,7 @@
 package dev.kuonrei;
 
 import java.util.Comparator;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -18,6 +19,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.TamableAnimal;
@@ -38,11 +40,17 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
 
 public final class YakumoSayori extends TamableAnimal implements FlyingAnimal {
+    public static final float MODEL_HEIGHT = 1.35f;
+    public static final float BODY_WIDTH = .81f;
+    public static final float EYE_HEIGHT = .96f;
     public enum State { PATROL, REST, PET, NAP, WRITING, GUARD, DANCE, SCARED }
     private static final State[] STATES = State.values();
     private static final EntityDataAccessor<Byte> STATE =
         SynchedEntityData.defineId(YakumoSayori.class, EntityDataSerializers.BYTE);
     private static final int PAPER_CD = 10 * 20, COOKIE_PITY = 8, SHAKE_TICKS = 14;
+    private static final float SODA_HEAL = 6;
+    private static final int MELON_SCAN_INTERVAL = 20, MELON_QUESTION_CD = 100, HAT_GESTURE_TICKS = 28;
+    private static final double MELON_RANGE = 6;
 
     private int writingTicks, paperCooldown, cookieAttempts, shakeTicks, nextPetHeart;
     private ItemStack pendingBook = ItemStack.EMPTY;
@@ -52,6 +60,7 @@ public final class YakumoSayori extends TamableAnimal implements FlyingAnimal {
     private boolean music, following, seekingCover;
     private Player lure;
     private int nextLureScan, nextPlushHeart;
+    private int nextMelonScan, nextMelonQuestion, nextHatGesture;
 
     public YakumoSayori(EntityType<? extends YakumoSayori> type, Level level) {
         super(type, level);
@@ -160,6 +169,12 @@ public final class YakumoSayori extends TamableAnimal implements FlyingAnimal {
         }
         if (tickCount < guardUntil) { pose(State.GUARD); return; }
         if (tickCount < petUntil && shakeTicks == 0) { pose(State.PET); return; }
+        boolean scanMelons = tickCount >= nextMelonScan;
+        if (scanMelons) {
+            nextMelonScan = tickCount + MELON_SCAN_INTERVAL;
+            observeMelonQuestion();
+        }
+        if (isOrderedToSit() && scanMelons && adjustHat()) return;
         if (isOrderedToSit() || tickCount < restUntil) { pose(State.REST); return; }
 
         LivingEntity owner = getOwner();
@@ -202,6 +217,7 @@ public final class YakumoSayori extends TamableAnimal implements FlyingAnimal {
             }
             return;
         }
+        if (scanMelons && adjustHat()) return;
         if (tickCount >= nextScan) {
             nextScan = tickCount + 20;
             scanNearby((ServerLevel)level());
@@ -232,6 +248,40 @@ public final class YakumoSayori extends TamableAnimal implements FlyingAnimal {
             if (center == null || !flyNear(center, 2, false, .67, null))
                 flyNear(blockPosition(), isTame() ? 4 : 7, false, .68, null);
         }
+    }
+
+    private void observeMelonQuestion() {
+        if (tickCount < nextMelonQuestion) return;
+        LivingEntity subject = nearbyMelonPlayer(p -> p.getItemBySlot(EquipmentSlot.HEAD).is(HajiMelon.HOOD.get()));
+        if (subject == null) {
+            subject = level().getEntitiesOfClass(ReiPig.class, getBoundingBox().inflate(MELON_RANGE),
+                pig -> pig.isAlive() && !pig.isInvisible() && pig.melonActive()
+                    && distanceToSqr(pig) <= MELON_RANGE * MELON_RANGE && hasLineOfSight(pig))
+                .stream().min(Comparator.comparingDouble(pig -> distanceToSqr(pig))).orElse(null);
+        }
+        if (subject != null) {
+            nextMelonQuestion = tickCount + MELON_QUESTION_CD;
+            getLookControl().setLookAt(subject, 30, 30);
+            SayoriFeedback.bubble(this, "question");
+        }
+    }
+
+    private boolean adjustHat() {
+        if (tickCount < nextHatGesture || shakeTicks > 0 || random.nextInt(4) != 0) return false;
+        Player holder = nearbyMelonPlayer(p -> p.isHolding(HajiMelon.FRUIT.get()));
+        if (holder == null) return false;
+        nextHatGesture = tickCount + 160 + random.nextInt(81);
+        getLookControl().setLookAt(holder, 30, 30);
+        // The existing PET pose raises the hands to the bonnet; no new client pose is needed.
+        petUntil = tickCount + HAT_GESTURE_TICKS;
+        pose(State.PET);
+        return true;
+    }
+
+    private Player nearbyMelonPlayer(Predicate<Player> matches) {
+        return level().getNearestPlayer(getX(), getY(), getZ(), MELON_RANGE,
+            entity -> entity instanceof Player p && eligible(p) && !p.isInvisible()
+                && matches.test(p) && hasLineOfSight(p));
     }
 
     private boolean interestedIn(Player player) {
@@ -294,6 +344,8 @@ public final class YakumoSayori extends TamableAnimal implements FlyingAnimal {
                 if (!level().getBlockState(floor).isFaceSturdy(level(), floor, Direction.UP)) continue;
                 BlockPos dest = floor.above(2);
                 if (!level().isEmptyBlock(dest.below()) || !level().isEmptyBlock(dest)) continue;
+                // In two-block rooms stay closer to the floor to leave headroom.
+                if (!level().isEmptyBlock(dest.above())) dest = dest.below();
                 if (shelter && level().canSeeSky(dest)) continue;
                 if (navigation.moveTo(dest.getX() + .5, dest.getY(), dest.getZ() + .5, speed)) return true;
                 break;
@@ -307,6 +359,7 @@ public final class YakumoSayori extends TamableAnimal implements FlyingAnimal {
         ItemStack stack = player.getItemInHand(hand);
         boolean client = level().isClientSide;
         boolean owner = isOwnedBy(player);
+        boolean soda = stack.is(MelonContent.SODA.get());
         if (stack.isEmpty()) {
             // An empty main hand must not eat an offhand item interaction.
             if (hand != InteractionHand.MAIN_HAND || !player.getOffhandItem().isEmpty())
@@ -351,11 +404,15 @@ public final class YakumoSayori extends TamableAnimal implements FlyingAnimal {
                     level().broadcastEntityEvent(this, (byte)7);
                 } else level().broadcastEntityEvent(this, (byte)6);
             }
-        } else if (stack.is(Items.HONEY_BOTTLE)) {
-            if (isTame() && !owner) return reject(player, "owner");
-            if (getHealth() >= getMaxHealth()) return InteractionResult.PASS;
+        } else if (soda || stack.is(Items.HONEY_BOTTLE)) {
+            if (isTame() && !owner) {
+                InteractionResult rejected = reject(player, "owner");
+                return soda ? InteractionResult.CONSUME : rejected;
+            }
+            // Soda is always edible; handle the click even at full health so it isn't drunk by the player.
+            if (getHealth() >= getMaxHealth()) return soda ? InteractionResult.CONSUME : InteractionResult.PASS;
             if (level() instanceof ServerLevel world) {
-                heal(8);
+                heal(soda ? SODA_HEAL : 8);
                 particles(world, ParticleTypes.HEART, 3);
                 if (!player.hasInfiniteMaterials()) {
                     stack.shrink(1);

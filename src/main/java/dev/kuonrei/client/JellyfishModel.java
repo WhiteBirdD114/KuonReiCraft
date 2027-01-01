@@ -1,4 +1,5 @@
 package dev.kuonrei.client;
+import net.minecraft.client.model.geom.PartPose;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -11,7 +12,7 @@ import net.minecraft.util.Mth;
 /** A faceted bell with shared ring vertices. Coordinates are in model pixels. */
 final class JellyfishModel extends HierarchicalModel<Jellyfish> {
     // Four broad faces, with short 45-degree chamfers at the corners.
-    // Model Y=24 is the entity base. Fit crown to longest arm into 0.8 blocks.
+    // Model Y=24 is the entity base. Fit the bell top to the longest arm into 0.8 blocks.
     private static final float BLOCKS_PER_UNIT=.8f/(23.5f-6.8f);
     private static final int N=8;
     private static final float[] X={-.68f,-1,-1,-.68f,.68f,1,1,.68f};
@@ -26,23 +27,50 @@ final class JellyfishModel extends HierarchicalModel<Jellyfish> {
         void set(float x,float y,float z){this.x=x;this.y=y;this.z=z;}
     }
     private final Point[][] ring=new Point[2][N];
-    private final ModelPart root;
+    private final ModelPart root,crown;
     private float phase;
     JellyfishModel(ModelPart root){
         this.root=root;
+        crown=root.getChild("crown");
         for(Point[] row:ring)for(int i=0;i<N;i++)row[i]=new Point();
     }
-    static LayerDefinition layer(){return LayerDefinition.create(new MeshDefinition(),128,32);}
+    static LayerDefinition layer(){
+        MeshDefinition mesh=new MeshDefinition();
+        mesh.getRoot().addOrReplaceChild("crown",CubeListBuilder.create()
+            // Open band and four stepped points; its bottom sits at the bell top.
+            .texOffs(0,0).addBox(-3,-2,-3,6,2,1)
+            .texOffs(0,0).addBox(-3,-2,2,6,2,1)
+            .texOffs(16,0).addBox(-3,-2,-2,1,2,4)
+            .texOffs(16,0).addBox(2,-2,-2,1,2,4)
+            .texOffs(0,8).addBox(-1.5f,-3,-3,3,1,1)
+            .texOffs(0,8).addBox(-1.5f,-3,2,3,1,1)
+            .texOffs(8,8).addBox(-3,-3,-1.5f,1,1,3)
+            .texOffs(8,8).addBox(2,-3,-1.5f,1,1,3)
+            .texOffs(16,8).addBox(-.5f,-4,-3,1,1,1)
+            .texOffs(16,8).addBox(-.5f,-4,2,1,1,1)
+            .texOffs(16,8).addBox(-3,-4,-.5f,1,1,1)
+            .texOffs(16,8).addBox(2,-4,-.5f,1,1,1),PartPose.ZERO);
+        return LayerDefinition.create(mesh,32,16);
+    }
     @Override public ModelPart root(){return root;}
     @Override public void setupAnim(Jellyfish entity,float walk,float speed,float age,float yaw,float pitch){
         phase=age*.14f+entity.getId();
     }
+    void applyBellTopTransform(PoseStack stack){
+        float pulse=Mth.sin(phase);
+        stack.translate(0,modelY(bellY(Y[0],pulse)),0);
+    }
+    void renderCrown(PoseStack stack,VertexConsumer out,int light,int overlay){
+        crown.render(stack,out,light,overlay);
+    }
+    private static float bellY(float y,float pulse){return 13+(y-13)*(1-.05f*pulse)-.48f*pulse;}
+    private static float modelY(float y){return 1.5f+(y-23.5f)*BLOCKS_PER_UNIT;}
     @Override public void renderToBuffer(PoseStack stack,VertexConsumer out,int light,int overlay,int color){
         var pose=stack.last();
         float pulse=Mth.sin(phase),bob=-.48f*pulse;
         for(int j=0;j<R.length;j++) {
             Point[] row=ring[j%2],prev=ring[1-j%2];
-            float r=R[j]*(1+.055f*pulse),y=13+(Y[j]-13)*(1-.05f*pulse)+bob;
+            float r=R[j]*(1+.055f*pulse),y=bellY(Y[j],pulse);
             for(int i=0;i<N;i++) row[i].set(r*X[i],y,r*Z[i]);
             if(j>0)for(int i=0;i<N;i++){
                 int k=(i+1)%N;
@@ -77,7 +105,7 @@ final class JellyfishModel extends HierarchicalModel<Jellyfish> {
         float inv=1/Mth.sqrt(nx*nx+ny*ny+nz*nz);
         for(int i=0;i<4;i++){
             Point p=i==0?a:i==1?b:i==2?c:d;
-            out.addVertex(pose,p.x*BLOCKS_PER_UNIT,1.5f+(p.y-23.5f)*BLOCKS_PER_UNIT,p.z*BLOCKS_PER_UNIT).setColor(color)
+            out.addVertex(pose,p.x*BLOCKS_PER_UNIT,modelY(p.y),p.z*BLOCKS_PER_UNIT).setColor(color)
                 .setUv((i<2?u0:u1)/128f,(i==0||i==3?v0:v1)/32f)
                 .setOverlay(overlay).setLight(light).setNormal(pose,nx*inv,ny*inv,nz*inv);
         }

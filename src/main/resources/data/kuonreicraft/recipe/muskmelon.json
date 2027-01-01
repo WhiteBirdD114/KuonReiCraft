@@ -1,0 +1,22 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "kuonreicraft:local_muskmelon"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "kuonreicraft:muskmelon_slice"
+    }
+  },
+  "result": {
+    "id": "kuonreicraft:muskmelon"
+  }
+}

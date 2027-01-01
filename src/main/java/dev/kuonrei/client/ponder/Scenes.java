@@ -357,6 +357,53 @@ final class Scenes {
         s.idle(76);
     }
 
+    static void plant(SceneBuilder s, SceneBuildingUtil u) {
+        start(s, "plant", "Growing muskmelons");
+        s.world().setBlock(CENTER.below(),Blocks.FARMLAND.defaultBlockState(),false);
+        note(s, "Plant seeds on farmland. Keep an adjacent patch of dirt or grass clear.");
+        use(s,HEAD,item("muskmelon_seeds"));
+        place(s,u,CENTER,block("muskmelon_stem"));
+        show(s,LEFT,new ItemStack(Items.BONE_MEAL));
+        for(int i=1;i<=7;i++){
+            s.world().setBlock(CENTER,block("muskmelon_stem").defaultBlockState()
+                .setValue(net.minecraft.world.level.block.StemBlock.AGE,i),false);
+            s.idle(9);
+        }
+        note(s, "The stem stays behind after harvest. Turn a slice into seeds or feed it to a Rei Pig.");
+        s.world().setBlock(CENTER,block("attached_muskmelon_stem").defaultBlockState()
+            .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING,Direction.EAST),false);
+        place(s,u,CENTER.east(),block("muskmelon"));
+        s.idle(30);
+        s.world().setBlock(CENTER.east(),Blocks.AIR.defaultBlockState(),false);
+        s.world().setBlock(CENTER,block("muskmelon_stem").defaultBlockState().setValue(net.minecraft.world.level.block.StemBlock.AGE,7),false);
+        result(s,RIGHT,item("muskmelon_slice"));s.idle(54);
+    }
+
+    static void mutation(SceneBuilder s, SceneBuildingUtil u) {
+        start(s, "mutation", "A curious melon");
+        place(s,u,CENTER,block("muskmelon"));
+        note(s, "Use a regular Rei bean on a whole muskmelon. Each try costs one bean and has a one in four chance.");
+        use(s,HEAD,item("awkward_ball"));s.idle(48);
+        s.world().setBlock(CENTER,block("haji_melon").defaultBlockState()
+            .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING,Direction.SOUTH),false);
+        particles(s,HEAD,ParticleTypes.HAPPY_VILLAGER);s.idle(48);
+        note(s, "Craft a hood to reduce the distance at which Rei Pigs notice weapons, or make a fireproof slush.");
+        show(s,LEFT,item("haji_hood"));s.idle(46);show(s,RIGHT,item("haji_slush"));s.idle(50);
+    }
+
+    static void soda(SceneBuilder s, SceneBuildingUtil u) {
+        start(s, "soda", "Making melon soda");
+        place(s,u,CENTER,Blocks.CRAFTING_TABLE);
+        note(s, "Combine two muskmelon slices, sugar and a glass bottle to make melon soda.");
+        show(s,LEFT,item("muskmelon_slice"));show(s,RIGHT,new ItemStack(Items.SUGAR));s.idle(48);
+        show(s,HEAD,new ItemStack(Items.GLASS_BOTTLE));s.idle(48);
+        note(s, "Drink it for thirty seconds of Speed, or share it with an injured Sayori.");
+        var actor=mob(s,SayoriContent.SAYORI.get(),1,2.5);
+        use(s,LEFT,item("muskmelon_soda"));s.idle(28);particles(s,LEFT,ParticleTypes.HEART);s.idle(68);
+        note(s, "For a pie use two slices, two wheat, sugar and an egg. Try glow berries for a different drink.");
+        show(s,HEAD,item("muskmelon_pie"));s.idle(46);show(s,RIGHT,item("rei_melon_drink"));s.idle(50);
+    }
+
     // Registry IDs only: no Create classes in descriptors or in the shared structure.
     private static Block machine(String name) {
         return BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("create", name));

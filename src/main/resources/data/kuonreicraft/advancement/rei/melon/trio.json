@@ -1,0 +1,30 @@
+{
+  "parent": "kuonreicraft:rei/melon/admiral",
+  "display": {
+    "icon": {
+      "id": "kuonreicraft:rei_plush",
+      "count": 1
+    },
+    "frame": "task",
+    "hidden": true,
+    "show_toast": true,
+    "announce_to_chat": false,
+    "title": {
+      "translate": "advancements.kuonreicraft.melon.trio.title"
+    },
+    "description": {
+      "translate": "advancements.kuonreicraft.melon.trio.description"
+    }
+  },
+  "criteria": {
+    "trigger": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "trigger"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

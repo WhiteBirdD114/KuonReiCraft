@@ -11,7 +11,7 @@ final class SayoriRenderer extends MobRenderer<YakumoSayori, SayoriModel> {
             KuonReiMod.ID, "textures/entity/sayori.png");
 
     SayoriRenderer(EntityRendererProvider.Context context) {
-        super(context, new SayoriModel(context.getResourceManager()), .23f);
+        super(context, new SayoriModel(context.getResourceManager()), .345f);
     }
 
     @Override public ResourceLocation getTextureLocation(YakumoSayori entity) { return WHITE; }

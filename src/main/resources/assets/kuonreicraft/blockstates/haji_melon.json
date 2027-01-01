@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=south": {
+      "model": "kuonreicraft:block/haji_melon",
+      "y": 0
+    },
+    "facing=west": {
+      "model": "kuonreicraft:block/haji_melon",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "kuonreicraft:block/haji_melon",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "kuonreicraft:block/haji_melon",
+      "y": 270
+    }
+  }
+}

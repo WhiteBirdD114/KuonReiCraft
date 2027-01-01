@@ -1,6 +1,11 @@
 package dev.kuonrei;
 
 import java.util.Locale;
+import java.util.Map;
+import java.util.WeakHashMap;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.core.particles.ParticleTypes;
@@ -23,12 +28,32 @@ import net.neoforged.neoforge.registries.DeferredItem;
 public final class ReiMeter extends Item {
     public static final DeferredItem<ReiMeter> ITEM = KuonReiMod.ITEMS.register("rei_meter",
         () -> new ReiMeter(new Item.Properties().stacksTo(1)));
-    private static final String[] DIRECTIONS = {"south", "southwest", "west", "northwest", "north", "northeast", "east", "southeast"};
+    public record Fix(int id, double x, double y, double z, boolean passive) implements net.minecraft.network.protocol.common.custom.CustomPacketPayload {
+        static final Type<Fix> TYPE=new Type<>(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(KuonReiMod.ID,"meter_fix"));
+        static final net.minecraft.network.codec.StreamCodec<net.minecraft.network.RegistryFriendlyByteBuf,Fix> CODEC=
+            net.minecraft.network.codec.StreamCodec.composite(
+                net.minecraft.network.codec.ByteBufCodecs.VAR_INT,Fix::id,
+                net.minecraft.network.codec.ByteBufCodecs.DOUBLE,Fix::x,
+                net.minecraft.network.codec.ByteBufCodecs.DOUBLE,Fix::y,
+                net.minecraft.network.codec.ByteBufCodecs.DOUBLE,Fix::z,
+                net.minecraft.network.codec.ByteBufCodecs.BOOL,Fix::passive,Fix::new);
+        @Override public Type<Fix> type(){return TYPE;}
+    }
+    private static java.util.function.Consumer<Fix> receiver=fix->{};
+    public static void listen(java.util.function.Consumer<Fix> client){receiver=client;}
 
     private ReiMeter(Item.Properties properties) { super(properties); }
 
-    // Call before ITEMS.register(bus). The item itself needs no extra event listener.
-    public static void register(IEventBus bus) { }
+    public static void register(IEventBus bus) {
+        NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e)->{
+            if(e.getLevel() instanceof ServerLevel world && e.getEntity() instanceof ReiPig) SAMPLES.remove(world);
+        });
+        NeoForge.EVENT_BUS.addListener((EntityLeaveLevelEvent e)->{
+            if(e.getLevel() instanceof ServerLevel world && e.getEntity() instanceof ReiPig) SAMPLES.remove(world);
+        });
+        bus.addListener((net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent event)->
+            event.registrar("1").optional().playToClient(Fix.TYPE,Fix.CODEC,(fix,ctx)->receiver.accept(fix)));
+    }
 
     @Override
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
@@ -37,9 +62,7 @@ public final class ReiMeter extends Item {
         // Main hand wins if both hands contain a meter, preventing duplicate scans.
         if (player.getMainHandItem() != stack && (player.getOffhandItem() != stack
                 || player.getMainHandItem().is(this))) return;
-        // Sparse, staggered updates reduce work and action-bar contention.
-        if (Math.floorMod(level.getGameTime() + player.getId() * 13L, 80L) == 0)
-            SayoriFeedback.reading(player,reading(server,player),true);
+        reading(server,player,true);
     }
 
     @Override
@@ -48,7 +71,7 @@ public final class ReiMeter extends Item {
         if (!level.isClientSide && player instanceof ServerPlayer serverPlayer && level instanceof ServerLevel server
                 && !player.getCooldowns().isOnCooldown(this)) {
             if (serverPlayer.isFakePlayer() || serverPlayer.isSpectator()) return InteractionResultHolder.pass(stack);
-            SayoriFeedback.reading(serverPlayer,reading(server,serverPlayer),false);
+            reading(server,serverPlayer,false);
             party(serverPlayer, null);
             player.getCooldowns().addCooldown(this, 20);
         }
@@ -86,34 +109,43 @@ public final class ReiMeter extends Item {
         SayoriProgress.grant(player,"party");
     }
 
-    // Only the candidate list is cached. Every reading rechecks life, position and distance.
+    // Shared per-dimension membership, invalidated on spawn/unload. Positions are never cached.
     private record Sample(long tick, java.util.List<java.lang.ref.WeakReference<ReiPig>> pigs) {}
-    private static final java.util.Map<ServerLevel,Sample> SAMPLES=new java.util.WeakHashMap<>();
-    private static java.util.List<ReiPig> candidates(ServerLevel level,AABB box,int range) {
-        if (range>0) return level.getEntitiesOfClass(ReiPig.class,box.inflate(range+.01),ReiPig::isAlive);
-        long now=level.getGameTime();
+    private static final Map<ServerLevel,Sample> SAMPLES=new WeakHashMap<>();
+    private static final Map<ServerPlayer,Tracking> TRACKING=new WeakHashMap<>();
+    private static final class Tracking {
+        long lastTick=-2, sent;
+        int id=-2;
+        boolean contact;
+        double x,y,z;
+        net.minecraft.resources.ResourceKey<Level> dimension;
+    }
+    private static Sample candidates(ServerLevel level,long now) {
         Sample sample=SAMPLES.get(level);
-        if(sample==null || now<sample.tick || now-sample.tick>=10) {
+        if(sample==null || now<sample.tick || now-sample.tick>=20) {
             var refs=new java.util.ArrayList<java.lang.ref.WeakReference<ReiPig>>();
             for (ReiPig pig:level.getEntities(KuonReiMod.PIG.get(),ReiPig::isAlive))
                 refs.add(new java.lang.ref.WeakReference<>(pig));
             sample=new Sample(now,refs);
             SAMPLES.put(level,sample);
         }
-        var visible=new java.util.ArrayList<ReiPig>();
-        for (var ref:sample.pigs) {
-            var pig=ref.get();
-            if (pig!=null && pig.level()==level && pig.isAlive()) visible.add(pig);
-        }
-        return visible;
+        return sample;
     }
 
-    private static Component reading(ServerLevel level, ServerPlayer player) {
+    private static void reading(ServerLevel level, ServerPlayer player,boolean passive) {
         ReiPig nearest = null;
         double best = Double.POSITIVE_INFINITY;
         AABB a = player.getBoundingBox();
         int range=ReiBalance.meterRange();
-        for (ReiPig pig : candidates(level,a,range)) {
+        long now=level.getGameTime();
+        Tracking last=TRACKING.computeIfAbsent(player,k->new Tracking());
+        boolean first=last.dimension!=level.dimension() || now-last.lastTick>1 || now<last.lastTick;
+        if(passive && !first && last.lastTick==now)return;
+        last.dimension=level.dimension();last.lastTick=now;
+        var pigs=candidates(level,now).pigs;
+        for(int i=0;i<pigs.size();i++) {
+            ReiPig pig=pigs.get(i).get();
+            if(pig==null || !pig.isAlive() || pig.level()!=level)continue;
             AABB b = pig.getBoundingBox();
             double x = Math.max(0, Math.max(a.minX - b.maxX, b.minX - a.maxX));
             double y = Math.max(0, Math.max(a.minY - b.maxY, b.minY - a.maxY));
@@ -121,24 +153,25 @@ public final class ReiMeter extends Item {
             double d = x*x + y*y + z*z;
             if ((range==0 || d<=(double)range*range) && d < best) { best = d; nearest = pig; }
         }
-        if (nearest == null && range>0) return Component.translatable("hint.kuonreicraft.range",range).withStyle(ChatFormatting.GRAY);
-        if (nearest == null) return Component.translatable("message.kuonreicraft.rei_meter.none").withStyle(ChatFormatting.GRAY);
-        if (best == 0) ReiProgress.award(player,"zero");
-        double distance = Math.sqrt(best);
-        double dx = nearest.getX() - player.getX(), dz = nearest.getZ() - player.getZ();
-        Component direction;
-        if (best == 0) {
-            direction = Component.translatable("message.kuonreicraft.rei_meter.here");
-        } else if (dx * dx + dz * dz < 0.000001) {
-            direction = Component.translatable("message.kuonreicraft.rei_meter."+(nearest.getY()>player.getY()?"above":"below"));
-        } else {
-            int index = Math.floorMod((int)Math.round(Math.atan2(-dx, dz) / (Math.PI / 4)), 8);
-            direction = Component.translatable("message.kuonreicraft.rei_meter.direction." + DIRECTIONS[index]);
+        if (best == 0 && (first || !last.contact)) ReiProgress.award(player,"zero");
+        last.contact=best==0;
+        // Send changes immediately, but never spam idle readings or no-target messages.
+        int id=nearest==null ? -1 : nearest.getId();
+        if(passive && !first && last.id==id) {
+            if(nearest==null)return;
+            if(now-last.sent<20 && nearest.distanceToSqr(last.x,last.y,last.z)<.0025)return;
         }
-        ChatFormatting color = distance < 8 ? ChatFormatting.RED : distance < 24 ? ChatFormatting.GOLD
-            : distance < 64 ? ChatFormatting.YELLOW : ChatFormatting.GREEN;
-        String signal = distance < 8 ? "▮▮▮▮" : distance < 24 ? "▮▮▮▯" : distance < 64 ? "▮▮▯▯" : "▮▯▯▯";
-        return Component.translatable("message.kuonreicraft.rei_meter.reading", direction,
-            String.format(Locale.ROOT, "%.1f", distance), signal).withStyle(color);
+        last.id=id;last.sent=now;
+        if(nearest!=null){last.x=nearest.getX();last.y=nearest.getY();last.z=nearest.getZ();}
+        if (player.connection.hasChannel(Fix.TYPE)) {
+            Fix fix=nearest==null ? new Fix(-1,0,0,0,passive) :
+                new Fix(nearest.getId(),nearest.getX(),nearest.getY(),nearest.getZ(),passive);
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,fix);
+        }
+        if (nearest==null) {
+            var empty=range>0 ? Component.translatable("hint.kuonreicraft.range",range)
+                : Component.translatable("message.kuonreicraft.rei_meter.none");
+            SayoriFeedback.reading(player,empty.withStyle(ChatFormatting.GRAY),passive);
+        }
     }
 }

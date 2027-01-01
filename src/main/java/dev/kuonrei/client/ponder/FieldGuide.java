@@ -42,6 +42,10 @@ final class FieldGuide implements PonderPlugin {
         lesson(Scenes::meter, "rei_meter");
         lesson(Scenes::writing, "yakumo_sayori_spawn_egg", "yakumo_shashili_manuscript", "yakumo_shashili_junior_badge");
         lesson(Scenes::badge, "yakumo_shashili_junior_badge", "yakumo_shashili_badge", "yakumo_shashili_manuscript");
+        if (!dev.kuonrei.MelonFarm.hidden(BuiltInRegistries.ITEM.get(id("muskmelon"))))
+            lesson(Scenes::plant, "muskmelon", "muskmelon_seeds", "muskmelon_slice");
+        lesson(Scenes::mutation, "haji_melon", "haji_hood", "haji_slush", "awkward_ball");
+        lesson(Scenes::soda, "muskmelon_soda", "rei_melon_drink", "muskmelon_pie");
         if (ModList.get().isLoaded("create")) {
             lesson(Scenes::kitchen, "wet_jellyfish", "dried_jellyfish_head", "jellyfish_salad", "pao_pig_soup");
         }

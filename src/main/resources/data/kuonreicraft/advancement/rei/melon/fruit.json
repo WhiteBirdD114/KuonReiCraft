@@ -1,0 +1,43 @@
+{
+  "parent": "kuonreicraft:rei/melon/haji",
+  "display": {
+    "icon": {
+      "id": "kuonreicraft:haji_melon",
+      "count": 1
+    },
+    "frame": "task",
+    "hidden": true,
+    "show_toast": true,
+    "announce_to_chat": false,
+    "title": {
+      "translate": "advancements.kuonreicraft.melon.fruit.title"
+    },
+    "description": {
+      "translate": "advancements.kuonreicraft.melon.fruit.description"
+    }
+  },
+  "criteria": {
+    "trigger": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:melon_slice"
+          },
+          {
+            "items": "#kuonreicraft:muskmelon_slices"
+          },
+          {
+            "items": "kuonreicraft:haji_melon"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "trigger"
+    ]
+  ],
+  "sends_telemetry_event": false
+}
